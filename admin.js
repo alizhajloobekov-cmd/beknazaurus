@@ -138,19 +138,31 @@
   });
 
   /* ============ АДМИН-ПАНЕЛЬ ============ */
-  const TABS = [['stories', 'Статьи и истории'], ['travel', 'Путешествия'], ['works', 'Работы'], ['services', 'Услуги'], ['orders', 'Заказы'], ['messages', 'Сообщения'], ['comments', 'Комментарии'], ['users', 'Пользователи']];
+  const IC = {
+    dashboard: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>',
+    stories: '<svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg>',
+    travel: '<svg viewBox="0 0 24 24"><path d="M3 20l6-12 4 7 3-4 5 9z"/><circle cx="17" cy="6" r="2"/></svg>',
+    works: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></svg>',
+    services: '<svg viewBox="0 0 24 24"><path d="M4 7h16v12H4z"/><path d="M9 7V5h6v2"/></svg>',
+    orders: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>',
+    messages: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
+    comments: '<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>',
+    users: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3.3-6 6.5-6s6 2 6.5 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14c3 0 5 1.6 5.5 5"/></svg>'
+  };
+  const TABS = [['dashboard', 'Обзор'], ['stories', 'Статьи и истории'], ['travel', 'Путешествия'], ['works', 'Работы'], ['services', 'Услуги'], ['orders', 'Заказы'], ['messages', 'Сообщения'], ['comments', 'Комментарии'], ['users', 'Пользователи']];
   const ST = { draft: 'Черновик', published: 'Опубликовано', soon: 'Скоро', hidden: 'Скрыто' };
 
-  // описание полей для редакторов (type: text | area | lines | number | select | checks | image | images | rich)
+  // поля редакторов (type: text | area | lines | number | select | checks | image | images | parts)
   const FIELDS = {
     stories: [
-      ['title', 'Название', 'text', 1], ['type', 'Тип материала', 'select', 0, ['Article', 'Video', 'Photo', 'Photo story', 'Film', 'Comic', 'Другой']],
+      ['title', 'Название', 'text', 1], ['excerpt', 'Короткое описание для карточки (1–2 строки)', 'area', 1],
+      ['type', 'Тип материала', 'select', 0, ['Article', 'Photo story', 'Video', 'Film', 'Photo', 'Comic', 'Другой']],
       ['cats', 'Категории', 'checks', 0, [['people', 'Люди'], ['places', 'Места'], ['culture', 'Культура'], ['journey', 'Путешествия']]],
-      ['place', 'Место', 'text'], ['date', 'Дата / год', 'text'], ['excerpt', 'Краткое описание (1–2 строки)', 'area', 1],
-      ['cover.img', 'Обложка', 'image'], ['cover.video', 'Видео-превью (ссылка на .mp4, необязательно)', 'text'],
-      ['body', 'Текст статьи', 'rich'], ['gallery', 'Фотогалерея', 'images'], ['youtube', 'YouTube (ID или ссылка, необязательно)', 'text'],
-      ['quote', 'Цитата', 'text'], ['travel', 'Связанное путешествие (slug)', 'text'],
-      ['seo.title', 'SEO title', 'text'], ['seo.description', 'SEO description', 'area']],
+      ['place', 'Место', 'text'], ['date', 'Дата / год', 'text'],
+      ['cover.img', 'Обложка вертикальная — для карточек (2:3)', 'image'], ['coverWide', 'Обложка горизонтальная — для широких блоков (16:9)', 'image'],
+      ['cover.video', 'Видео-превью для карточки (.mp4, необязательно)', 'text'],
+      ['parts', 'Содержание статьи', 'parts'],
+      ['travel', 'Связанное путешествие (slug)', 'text'], ['seo.title', 'SEO title', 'text'], ['seo.description', 'SEO description', 'area']],
     travel: [
       ['title', 'Название', 'text', 1], ['kind', 'Тип', 'select', 0, [['author', 'Авторское'], ['expedition', 'Экспедиция'], ['past', 'Прошедшее']]],
       ['status', 'Статус набора', 'select', 0, Object.entries(TRAVEL_STATUS)], ['region', 'Регион', 'text'], ['excerpt', 'Краткое описание', 'area'],
@@ -161,7 +173,8 @@
       ['see', 'Что увидим', 'area'], ['meet', 'С кем познакомимся', 'area'], ['stay', 'Где будем жить', 'area'], ['taste', 'Что попробуем', 'area'],
       ['includes', 'Что входит (по строке)', 'lines'], ['excludes', 'Что не входит (по строке)', 'lines'], ['stories', 'Связанные истории (slug по строке)', 'lines']],
     works: [
-      ['title', 'Название', 'text', 1], ['cat', 'Категория', 'select', 0, WORK_CATS], ['year', 'Год', 'text'], ['cover', 'Обложка', 'image'],
+      ['title', 'Название', 'text', 1], ['kind', 'Тип в разделе «Работы»', 'select', 0, [['video', 'Видео'], ['film', 'Кино'], ['photo', 'Фото'], ['article', 'Публикация']]],
+      ['cat', 'Категория', 'select', 0, WORK_CATS], ['year', 'Год', 'text'], ['cover', 'Обложка', 'image'],
       ['tagline', 'Слоган', 'text'], ['excerpt', 'Кратко', 'area'], ['about', 'О проекте', 'area'], ['task', 'Задача', 'area'], ['role', 'Моя роль', 'area'],
       ['process', 'Процесс', 'area'], ['result', 'Результат', 'area'], ['team', 'Команда', 'area'], ['video', 'Видео (.mp4)', 'text'], ['youtube', 'YouTube ID', 'text'], ['story', 'Связанная история (slug)', 'text']],
     services: [
@@ -171,43 +184,114 @@
   };
   const getP = (o, path) => path.split('.').reduce((a, k) => (a == null ? a : a[k]), o);
   const setP = (o, path, v) => { const ks = path.split('.'); let c = o; ks.slice(0, -1).forEach(k => { c = c[k] = c[k] && typeof c[k] === 'object' ? c[k] : {}; }); c[ks[ks.length - 1]] = v; };
+  const thumb = u => !u ? '' : /^(https?:|media\/)/.test(u) ? u : 'media/img/' + u + '-sm.jpg';
 
-  function adminPage(sub, slug) {
+  function adminPage(sub) {
     if (!BK.on) return notConnected();
     if (!BK.ready) return '<section class="auth"><div class="auth-box"><p class="muted">Загрузка…</p></div></section>';
     if (!BK.user) { location.replace('#/login?next=' + encodeURIComponent('#/admin')); return ''; }
     if (!BK.isAdmin) return '<section class="auth"><div class="auth-box"><h1 class="display md">Нет доступа</h1><p class="muted">Админ-панель доступна только администратору.</p><a class="pill-link" href="#/account">Личный кабинет</a></div></section>';
-    const tab = sub || 'stories';
-    return '<section class="adm"><aside class="adm-nav"><p class="label">Админ-панель</p>' +
-      TABS.map(t => '<a href="#/admin/' + t[0] + '"' + (t[0] === tab ? ' class="active"' : '') + '>' + t[1] + '</a>').join('') +
-      '<a href="#/account" class="muted">← Кабинет</a></aside><div class="adm-main" id="admMain">Загрузка…</div></section>';
+    const tab = sub || 'dashboard';
+    return '<section class="adm"><aside class="adm-nav"><div class="adm-brand"><b>BEKNAZAURUS</b><span>Панель управления</span></div>' +
+      TABS.map(t => '<a href="#/admin/' + t[0] + '"' + (t[0] === tab ? ' class="active"' : '') + '>' + IC[t[0]] + '<span>' + t[1] + '</span></a>').join('') +
+      '<div class="adm-nav-foot"><a href="#/" target="_blank">↗ Открыть сайт</a><a href="#/account">Мой кабинет</a></div></aside>' +
+      '<div class="adm-main" id="admMain"><p class="muted">Загрузка…</p></div></section>';
   }
 
+  /* ---------- Обзор ---------- */
+  async function dashboard(main) {
+    const db = BK.db;
+    const [orders, msgs, coms, users] = await Promise.all([BK.admin.orders(), BK.admin.messages(),
+      db.from('comments').select('id,author_name,body,target,created_at').order('created_at', { ascending: false }).limit(5), BK.admin.users()]);
+    const count = c => { const d = (BK.items || []).filter(i => i.collection === c); const s = new Set(d.map(i => i.slug)); return d.length + BK.statics[c].filter(x => !s.has(x.slug)).length; };
+    const drafts = (BK.items || []).filter(i => i.status === 'draft').length;
+    const paid = orders.filter(o => o.status === 'paid').reduce((a, o) => a + Number(o.amount), 0);
+    const tile = (n, l, href, accent) => '<a class="dash-tile' + (accent ? ' accent' : '') + '" href="' + href + '"><b>' + n + '</b><span>' + l + '</span></a>';
+    const comList = (coms.data || []);
+    main.innerHTML = '<div class="adm-head"><div><p class="label">Добро пожаловать</p><h1 class="display md">' + h((BK.profile && BK.profile.name) || 'Обзор') + '</h1></div>' +
+      '<div class="dash-actions"><a class="pill-link" href="#/admin/stories/new">+ Новая статья</a><a class="pill-link ghost" href="#/admin/travel/new">+ Путешествие</a><a class="pill-link ghost" href="#/admin/works/new">+ Работа</a></div></div>' +
+      '<div class="dash-grid">' +
+        tile(count('stories'), 'статей и историй', '#/admin/stories') + tile(drafts, 'черновиков', '#/admin/stories') +
+        tile(count('travel'), 'путешествий', '#/admin/travel') + tile(count('works'), 'работ', '#/admin/works') +
+        tile(money(paid), 'оплачено', '#/admin/orders', 1) + tile(orders.filter(o => o.status === 'pending').length, 'ждут оплаты', '#/admin/orders') +
+        tile(msgs.filter(m => !m.is_read).length, 'новых сообщений', '#/admin/messages', msgs.some(m => !m.is_read)) + tile(users.length, 'пользователей', '#/admin/users') +
+      '</div>' +
+      '<div class="dash-cols"><div class="dash-card"><div class="dash-card-h"><h3>Последние комментарии</h3><a href="#/admin/comments">Все →</a></div>' +
+        (comList.length ? comList.map(c => '<p class="dash-li"><b>' + h(c.author_name || '—') + '</b> ' + h(c.body.slice(0, 90)) + '<small>' + date(c.created_at) + ' · ' + h(c.target) + '</small></p>').join('') : '<p class="muted small">Пока нет.</p>') + '</div>' +
+      '<div class="dash-card"><div class="dash-card-h"><h3>Сообщения из форм</h3><a href="#/admin/messages">Все →</a></div>' +
+        (msgs.length ? msgs.slice(0, 5).map(m => '<p class="dash-li' + (m.is_read ? '' : ' new') + '"><b>' + h(m.form) + '</b> ' + h(Object.values(m.data || {}).join(' · ').slice(0, 90)) + '<small>' + date(m.created_at) + '</small></p>').join('') : '<p class="muted small">Пока нет.</p>') + '</div></div>';
+  }
+
+  /* ---------- Списки ---------- */
   function listCollection(coll) {
     const db = (BK.items || []).filter(i => i.collection === coll);
     const dbSlugs = new Set(db.map(i => i.slug));
-    const rows = db.map(i => ({ slug: i.slug, title: i.data.title, status: ST[i.status] || i.status, src: 'база', at: i.updated_at }))
-      .concat(BK.statics[coll].filter(x => !dbSlugs.has(x.slug)).map(x => ({ slug: x.slug, title: x.title, status: x.status || '—', src: 'файл' })));
+    const rows = db.map(i => ({ slug: i.slug, title: i.data.title, st: i.status, src: 'db', at: i.updated_at, img: (i.data.cover && i.data.cover.img) || i.data.coverWide || (typeof i.data.cover === 'string' ? i.data.cover : '') }))
+      .concat(BK.statics[coll].filter(x => !dbSlugs.has(x.slug)).map(x => ({ slug: x.slug, title: x.title, st: x.status || 'published', src: 'file', img: (x.cover && x.cover.img) || x.coverWide || (typeof x.cover === 'string' ? x.cover : '') })));
     return '<div class="adm-head"><h1 class="display md">' + TABS.find(t => t[0] === coll)[1] + '</h1>' +
       '<a class="pill-link" href="#/admin/' + coll + '/new">+ Создать</a></div>' +
-      '<p class="muted small">«файл» — запись из content.js: при сохранении она переносится в базу и дальше редактируется здесь.</p>' +
-      '<div class="tbl">' + rows.map(r => '<a class="tr" href="#/admin/' + coll + '/' + encodeURIComponent(r.slug) + '"><b>' + h(r.title) + '</b><span>' + h(r.slug) + '</span><span>' + h(r.status) + '</span><span class="src src-' + (r.src === 'база' ? 'db' : 'file') + '">' + r.src + '</span><span>' + date(r.at) + '</span></a>').join('') + '</div>';
+      '<div class="adm-tools"><input type="search" id="admSearch" placeholder="Поиск по названию…"><span class="muted small">«из файла» — запись из content.js: после сохранения она переедет в базу.</span></div>' +
+      '<div class="adm-list">' + rows.map(r => '<a class="adm-row" href="#/admin/' + coll + '/' + encodeURIComponent(r.slug) + '" data-s="' + h((r.title + ' ' + r.slug).toLowerCase()) + '">' +
+        '<span class="adm-th">' + (r.img ? '<img src="' + h(thumb(r.img)) + '" alt="" loading="lazy">' : '') + '</span>' +
+        '<span class="adm-row-t"><b>' + h(r.title) + '</b><small>' + h(r.slug) + (r.at ? ' · ' + date(r.at) : '') + '</small></span>' +
+        '<span class="chip-st st-' + h(r.st) + '">' + h(ST[r.st] || TRAVEL_STATUS[r.st] || r.st) + '</span>' +
+        '<span class="src src-' + r.src + '">' + (r.src === 'db' ? 'в базе' : 'из файла') + '</span></a>').join('') + '</div>';
+  }
+
+  /* ---------- Конструктор статьи ---------- */
+  const PT = { h2: 'Заголовок', text: 'Текст', quote: 'Цитата', photo: 'Фото', gallery: 'Галерея', video: 'Видео', youtube: 'YouTube', divider: 'Разделитель' };
+  const TEMPLATES = {
+    article: [{ t: 'text', html: '<p>Вступление: о ком или о чём эта история и почему она важна.</p>' }, { t: 'photo', src: '', size: 'wide' }, { t: 'h2', text: 'Подзаголовок' }, { t: 'text', html: '<p>Основной текст.</p>' }, { t: 'quote', text: 'Яркая цитата героя' }, { t: 'gallery', items: [] }],
+    photo: [{ t: 'text', html: '<p>Пара строк о серии.</p>' }, { t: 'photo', src: '', size: 'full' }, { t: 'gallery', items: [] }, { t: 'photo', src: '', size: 'wide' }, { t: 'text', html: '<p>Финальная мысль.</p>' }],
+    video: [{ t: 'youtube', id: '', title: 'Смотреть' }, { t: 'text', html: '<p>О чём это видео и кто в нём.</p>' }, { t: 'quote', text: '' }, { t: 'gallery', items: [] }]
+  };
+  function imgPick(f, val, ph) {
+    return '<div class="bk-img" data-f="' + f + '"><input value="' + h(val || '') + '" placeholder="' + (ph || 'Ссылка на фото или загрузите') + '"><label class="mini up">Загрузить<input type="file" accept="image/*" hidden></label>' + (val ? '<img src="' + h(thumb(val)) + '" alt="">' : '') + '</div>';
+  }
+  function partHtml(p) {
+    let body = '';
+    if (p.t === 'h2') body = '<input class="bk-in bk-h2" data-f="text" value="' + h(p.text) + '" placeholder="Подзаголовок">';
+    if (p.t === 'text') body = '<div class="bk-bar"><button type="button" data-cmd="bold"><b>Ж</b></button><button type="button" data-cmd="italic"><i>К</i></button><button type="button" data-cmd="insertUnorderedList">• Список</button><button type="button" data-cmd="link">Ссылка</button></div><div class="bk-rich" contenteditable="true" data-f="html">' + (p.html || '<p></p>') + '</div>';
+    if (p.t === 'quote') body = '<textarea class="bk-in" data-f="text" placeholder="Текст цитаты">' + h(p.text) + '</textarea><input class="bk-in" data-f="author" value="' + h(p.author) + '" placeholder="Автор (необязательно)">';
+    if (p.t === 'photo') body = imgPick('src', p.src) + '<div class="bk-row"><input class="bk-in" data-f="caption" value="' + h(p.caption) + '" placeholder="Подпись к фото"><select data-f="size">' + [['normal', 'Обычное'], ['wide', 'Широкое'], ['full', 'На всю ширину']].map(o => '<option value="' + o[0] + '"' + (p.size === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></div>';
+    if (p.t === 'gallery') body = '<div class="imgs bk-gal" data-f="items">' + (p.items || []).map(u => '<span class="th"><img src="' + h(thumb(u)) + '" alt="" data-v="' + h(u) + '"><button type="button" class="rm" aria-label="Убрать">×</button></span>').join('') + '<label class="mini up">+ Фото<input type="file" accept="image/*" multiple hidden></label></div>';
+    if (p.t === 'video') body = '<div class="bk-img" data-f="src"><input value="' + h(p.src) + '" placeholder="Ссылка на .mp4 или загрузите (до 50 МБ)"><label class="mini up">Загрузить<input type="file" accept="video/mp4" hidden></label></div>' + imgPick('poster', p.poster, 'Кадр-обложка (необязательно)') + '<div class="bk-row"><input class="bk-in" data-f="caption" value="' + h(p.caption) + '" placeholder="Подпись"><label class="bk-chk"><input type="checkbox" data-f="vertical"' + (p.vertical ? ' checked' : '') + '> Вертикальное</label></div>';
+    if (p.t === 'youtube') body = '<div class="bk-row"><input class="bk-in" data-f="id" value="' + h(p.id) + '" placeholder="Ссылка на YouTube"><input class="bk-in" data-f="title" value="' + h(p.title) + '" placeholder="Заголовок блока, например «Смотреть фильм»"></div>';
+    if (p.t === 'divider') body = '<p class="muted small" style="text-align:center">— разделитель —</p>';
+    return '<div class="bk" data-t="' + p.t + '"><div class="bk-head"><span class="bk-type">' + PT[p.t] + '</span><span class="bk-tools"><button type="button" data-a="up" title="Выше">↑</button><button type="button" data-a="down" title="Ниже">↓</button><button type="button" data-a="dup" title="Копировать">⧉</button><button type="button" data-a="del" title="Удалить">✕</button></span></div><div class="bk-body">' + body + '</div></div>';
+  }
+  function partsField(parts) {
+    return '<div class="field bld-field"><label>Содержание статьи</label><div class="bld" data-k="parts" data-t="parts">' +
+      '<div class="bld-tpl"' + (parts.length ? ' hidden' : '') + '><span class="muted small">Начните с шаблона:</span><button type="button" class="mini" data-tpl="article">Статья</button><button type="button" class="mini" data-tpl="photo">Фотоистория</button><button type="button" class="mini" data-tpl="video">Видео / фильм</button></div>' +
+      '<div class="bld-list">' + parts.map(partHtml).join('') + '</div>' +
+      '<div class="bld-add"><span class="muted small">Добавить блок:</span>' + Object.entries(PT).map(([k, v]) => '<button type="button" class="mini" data-add="' + k + '">+ ' + v + '</button>').join('') + '</div></div></div>';
+  }
+  function readParts(bld) {
+    return qa('.bk', bld).map(b => {
+      const p = { t: b.dataset.t };
+      qa('[data-f]', b).forEach(el => {
+        const f = el.dataset.f;
+        if (el.classList.contains('bk-img')) p[f] = q('input:not([type=file])', el).value.trim();
+        else if (el.classList.contains('bk-gal')) p[f] = qa('img[data-v]', el).map(i => i.dataset.v);
+        else if (el.classList.contains('bk-rich')) p[f] = el.innerHTML.trim();
+        else if (el.type === 'checkbox') p[f] = el.checked;
+        else if (el.tagName !== 'LABEL') p[f] = el.value.trim();
+      });
+      return p;
+    });
   }
 
   function fieldHtml(f, val) {
     const [key, label, type, req, opts] = f, id = 'f-' + key.replace(/\./g, '-');
     const L = '<label for="' + id + '">' + h(label) + (req ? ' *' : '') + '</label>';
+    if (type === 'parts') return partsField(val || []);
     if (type === 'area') return '<div class="field">' + L + '<textarea id="' + id + '" data-k="' + key + '"' + (req ? ' required' : '') + '>' + h(val) + '</textarea></div>';
     if (type === 'lines') return '<div class="field">' + L + '<textarea id="' + id + '" data-k="' + key + '" data-t="lines">' + h((val || []).map(x => Array.isArray(x) ? x.join(' | ') : x).join('\n')) + '</textarea></div>';
     if (type === 'number') return '<div class="field">' + L + '<input id="' + id + '" type="number" min="0" step="1" data-k="' + key + '" data-t="number" value="' + h(val) + '"></div>';
     if (type === 'select') return '<div class="field">' + L + '<select id="' + id + '" data-k="' + key + '">' + opts.map(o => { const [v, t] = Array.isArray(o) ? o : [o, o]; return '<option value="' + h(v) + '"' + (v === val ? ' selected' : '') + '>' + h(t) + '</option>'; }).join('') + '</select></div>';
     if (type === 'checks') return '<div class="field"><label>' + h(label) + '</label><div class="checks" data-k="' + key + '" data-t="checks">' + opts.map(o => '<label><input type="checkbox" value="' + o[0] + '"' + ((val || []).includes(o[0]) ? ' checked' : '') + '> ' + o[1] + '</label>').join('') + '</div></div>';
-    if (type === 'image') return '<div class="field">' + L + '<div class="imgf" data-k="' + key + '" data-t="image"><input id="' + id + '" value="' + h(val) + '" placeholder="Ссылка на фото или загрузите файл"><label class="mini up">Загрузить<input type="file" accept="image/*" hidden></label>' + (val ? '<img src="' + h(val) + '" alt="">' : '') + '</div></div>';
-    if (type === 'images') return '<div class="field"><label>' + h(label) + '</label><div class="imgs" data-k="' + key + '" data-t="images">' + (val || []).map(u => '<span class="th"><img src="' + h(/^(https?:|media\/)/.test(u) ? u : 'media/img/' + u + '-sm.jpg') + '" alt="" data-v="' + h(u) + '"><button type="button" class="rm" aria-label="Убрать">×</button></span>').join('') + '<label class="mini up">+ Добавить фото<input type="file" accept="image/*" multiple hidden></label></div></div>';
-    if (type === 'rich') return '<div class="field"><label>' + h(label) + '</label><div class="rte"><div class="rte-bar">' +
-      [['formatBlock:H2', 'Заголовок'], ['formatBlock:P', 'Текст'], ['bold', 'Ж'], ['italic', 'К'], ['formatBlock:BLOCKQUOTE', '«Цитата»'], ['insertUnorderedList', '• Список'], ['link', 'Ссылка'], ['image', 'Фото']]
-        .map(b => '<button type="button" data-cmd="' + b[0] + '">' + b[1] + '</button>').join('') + '<input type="file" accept="image/*" hidden class="rte-file"></div>' +
-      '<div class="rte-area" contenteditable="true" data-k="' + key + '" data-t="rich">' + (val || '<p></p>') + '</div></div></div>';
+    if (type === 'image') return '<div class="field">' + L + '<div class="imgf" data-k="' + key + '" data-t="image"><input id="' + id + '" value="' + h(val) + '" placeholder="Ссылка на фото или загрузите файл"><label class="mini up">Загрузить<input type="file" accept="image/*" hidden></label>' + (val ? '<img src="' + h(thumb(val)) + '" alt="">' : '') + '</div></div>';
+    if (type === 'images') return '<div class="field"><label>' + h(label) + '</label><div class="imgs" data-k="' + key + '" data-t="images">' + (val || []).map(u => '<span class="th"><img src="' + h(thumb(u)) + '" alt="" data-v="' + h(u) + '"><button type="button" class="rm" aria-label="Убрать">×</button></span>').join('') + '<label class="mini up">+ Добавить фото<input type="file" accept="image/*" multiple hidden></label></div></div>';
     return '<div class="field">' + L + '<input id="' + id + '" data-k="' + key + '" value="' + h(val) + '"' + (req ? ' required' : '') + '></div>';
   }
 
@@ -215,20 +299,78 @@
     const isNew = slug === 'new';
     const it = (BK.items || []).find(i => i.collection === coll && i.slug === slug);
     const stat = BK.statics[coll].find(x => x.slug === slug);
-    const data = it ? it.data : (stat ? JSON.parse(JSON.stringify(stat)) : { cats: ['people'], type: 'Article' });
+    const data = it ? JSON.parse(JSON.stringify(it.data)) : (stat ? JSON.parse(JSON.stringify(stat)) : { cats: ['people'], type: 'Article' });
     const status = it ? it.status : (stat ? (['draft', 'published', 'soon', 'hidden'].includes(stat.status) ? stat.status : 'published') : 'draft');
     if (coll === 'travel' && data.program) data.program = data.program.map(p => Array.isArray(p) ? p.join(' | ') : p);
+    const special = coll === 'stories' && data.blocks && !data.parts;   // особая вёрстка (фильм, комикс)
+    if (coll === 'stories' && !special && !data.parts) {                 // старый формат → блоки
+      data.parts = [];
+      if (data.body) data.parts.push({ t: 'text', html: data.body });
+      if (data.youtube) data.parts.push({ t: 'youtube', id: data.youtube, title: 'Смотреть' });
+      if (data.gallery && data.gallery.length) data.parts.push({ t: 'gallery', items: data.gallery });
+      if (data.quote) data.parts.push({ t: 'quote', text: data.quote });
+    }
+    const fields = FIELDS[coll].filter(f => !(special && f[2] === 'parts'));
+    const main = fields.filter(f => ['parts', 'area', 'images', 'lines'].includes(f[2]) || f[0] === 'title');
+    const side = fields.filter(f => !main.includes(f));
     return '<form class="adm-form" id="admForm" data-coll="' + coll + '" data-slug="' + h(isNew ? '' : slug) + '">' +
-      '<div class="adm-head"><h1 class="display md">' + (isNew ? 'Новая запись' : h(data.title || slug)) + '</h1><a class="pill-link ghost" href="#/admin/' + coll + '">← Назад</a></div>' +
-      (stat && !it ? '<p class="muted small">Эта запись сейчас берётся из content.js. После сохранения она будет храниться в базе.</p>' : '') +
-      (stat && stat.blocks && coll === 'stories' && !data.body ? '<p class="muted small">У этой истории особая вёрстка из блоков (фильм, комикс и т.п.) — она сохранится. Здесь можно менять заголовок, описание, обложку, категорию и статус.</p>' : '') +
-      '<div class="adm-grid"><div class="field"><label for="f-slug">Адрес (slug) *</label><input id="f-slug" value="' + h(isNew ? '' : slug) + '" pattern="[a-z0-9-]+" required ' + (isNew ? '' : 'readonly') + '></div>' +
-      '<div class="field"><label for="f-status">Публикация</label><select id="f-status">' + Object.entries(ST).map(([v, t]) => '<option value="' + v + '"' + (v === status ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></div></div>' +
-      FIELDS[coll].map(f => fieldHtml(f, getP(data, f[0]))).join('') +
-      '<div class="adm-save"><button class="btn" type="submit">Сохранить</button>' +
-      (!isNew && coll === 'stories' ? '<a class="pill-link ghost" href="#/stories/' + h(slug) + '" target="_blank">Открыть на сайте</a>' : '') +
-      (it ? '<button type="button" class="mini danger" id="admDel">Удалить из базы</button>' : '') +
-      '<p class="note" role="status"></p></div></form>';
+      '<div class="adm-head"><div><p class="label"><a href="#/admin/' + coll + '">' + TABS.find(t => t[0] === coll)[1] + '</a> /</p><h1 class="display md">' + (isNew ? 'Новая запись' : h(data.title || slug)) + '</h1></div>' +
+        '<div class="dash-actions">' + (coll === 'stories' ? '<button type="button" class="pill-link ghost" id="admPreview">👁 Предпросмотр</button>' : '') + '<button class="pill-link" type="submit">Сохранить</button></div></div>' +
+      (stat && !it ? '<p class="adm-hint">Эта запись сейчас берётся из content.js. После сохранения она будет храниться в базе.</p>' : '') +
+      (special ? '<p class="adm-hint">У этой истории особая вёрстка (фильм, комикс). Здесь меняются название, описание, обложки, категории и статус — вёрстка сохранится.</p>' : '') +
+      '<div class="ed-cols"><div class="ed-main">' + main.map(f => fieldHtml(f, getP(data, f[0]))).join('') + '</div>' +
+      '<aside class="ed-side"><div class="ed-card"><div class="field"><label for="f-status">Публикация</label><select id="f-status">' + Object.entries(ST).map(([v, t]) => '<option value="' + v + '"' + (v === status ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></div>' +
+        '<div class="field"><label for="f-slug">Адрес страницы (slug) *</label><input id="f-slug" value="' + h(isNew ? '' : slug) + '" pattern="[a-z0-9-]+" required ' + (isNew ? '' : 'readonly') + '></div></div>' +
+        '<div class="ed-card">' + side.map(f => fieldHtml(f, getP(data, f[0]))).join('') + '</div>' +
+        '<div class="ed-card ed-actions"><button class="btn" type="submit">Сохранить</button>' +
+          (!isNew && coll === 'stories' ? '<a class="pill-link ghost" href="#/stories/' + h(slug) + '" target="_blank">Открыть на сайте ↗</a>' : '') +
+          (it ? '<button type="button" class="mini danger" id="admDel">Удалить из базы</button>' : '') + '<p class="note" role="status"></p></div>' +
+      '</aside></div></form>';
+  }
+
+  async function uploadInto(box, file, isImage) {
+    const inp = q('input:not([type=file])', box);
+    inp.value = 'Загрузка…';
+    try {
+      const url = await BK.upload(file);
+      inp.value = url;
+      if (isImage) { let im = q('img', box); if (!im) { im = document.createElement('img'); box.appendChild(im); } im.src = url; }
+      return url;
+    } catch (err) { inp.value = ''; alert(humanError(err)); }
+  }
+  // вертикальное фото → вертикальная обложка, горизонтальное → горизонтальная
+  function sortCover(f, box, url) {
+    const k = box.dataset.k; if (k !== 'cover.img' && k !== 'coverWide') return;
+    const im = new Image(); im.onload = () => {
+      const wide = im.width > im.height, want = wide ? 'coverWide' : 'cover.img';
+      if (want === k) return;
+      const other = q('.imgf[data-k="' + want + '"]', f), oi = other && q('input:not([type=file])', other);
+      if (oi && !oi.value) {
+        oi.value = url; let p = q('img', other); if (!p) { p = document.createElement('img'); other.appendChild(p); } p.src = url;
+        q('input:not([type=file])', box).value = ''; const pi = q('img', box); if (pi) pi.remove();
+        const n = q('.ed-actions .note', f); if (n) { n.className = 'note'; n.textContent = 'Фото ' + (wide ? 'горизонтальное' : 'вертикальное') + ' — поставил его в ' + (wide ? 'горизонтальную' : 'вертикальную') + ' обложку.'; }
+      }
+    }; im.src = url;
+  }
+
+  function serialize(f) {
+    const coll = f.dataset.coll, slug = q('#f-slug', f).value.trim();
+    const it = (BK.items || []).find(i => i.collection === coll && i.slug === slug);
+    const stat = BK.statics[coll].find(x => x.slug === slug);
+    const data = it ? JSON.parse(JSON.stringify(it.data)) : (stat ? JSON.parse(JSON.stringify(stat)) : {});
+    delete data.slug; delete data._db;
+    qa('[data-k]', f).forEach(el => {
+      const k = el.dataset.k, t = el.dataset.t; let v;
+      if (t === 'parts') { v = readParts(el); delete data.body; delete data.gallery; delete data.youtube; delete data.quote; }
+      else if (t === 'lines') v = el.value.split('\n').map(s => s.trim()).filter(Boolean).map(s => coll === 'travel' && k === 'program' && s.includes('|') ? s.split('|').map(x => x.trim()) : s);
+      else if (t === 'number') v = el.value === '' ? null : +el.value;
+      else if (t === 'checks') v = qa('input:checked', el).map(c => c.value);
+      else if (t === 'image') v = q('input:not([type=file])', el).value.trim();
+      else if (t === 'images') v = qa('img[data-v]', el).map(i => i.dataset.v);
+      else v = el.value.trim();
+      setP(data, k, v);
+    });
+    return { coll, slug, it, data };
   }
 
   function bindEditor() {
@@ -236,45 +378,57 @@
     const coll = f.dataset.coll;
     const title = q('[data-k="title"]', f), slugIn = q('#f-slug', f);
     if (!f.dataset.slug && title) title.addEventListener('input', () => { slugIn.value = translit(title.value); });
-    // загрузка обложки
-    qa('.imgf', f).forEach(box => {
-      const inp = q('input:not([type=file])', box);
-      q('input[type=file]', box).addEventListener('change', async e => {
-        const file = e.target.files[0]; if (!file) return;
-        inp.value = 'Загрузка…';
-        try { inp.value = await BK.upload(file); let im = q('img', box); if (!im) { im = document.createElement('img'); box.appendChild(im); } im.src = inp.value; }
-        catch (err) { inp.value = ''; alert(humanError(err)); }
-      });
-    });
-    // галереи
-    qa('.imgs', f).forEach(box => {
-      box.addEventListener('click', e => { if (e.target.classList.contains('rm')) e.target.parentNode.remove(); });
-      q('input[type=file]', box).addEventListener('change', async e => {
-        for (const file of e.target.files) {
-          const sp = document.createElement('span'); sp.className = 'th loading'; box.insertBefore(sp, q('.up', box));
+    // загрузка обложек и фото
+    f.addEventListener('change', async e => {
+      const inp = e.target; if (inp.type !== 'file' || !inp.files.length) return;
+      const imgf = inp.closest('.imgf'), bkimg = inp.closest('.bk-img'), gal = inp.closest('.imgs');
+      if (imgf) { const u = await uploadInto(imgf, inp.files[0], true); if (u) sortCover(f, imgf, u); }
+      else if (bkimg) await uploadInto(bkimg, inp.files[0], inp.accept.startsWith('image'));
+      else if (gal) {
+        for (const file of inp.files) {
+          const sp = document.createElement('span'); sp.className = 'th loading'; gal.insertBefore(sp, q('.up', gal));
           try { const u = await BK.upload(file); sp.className = 'th'; sp.innerHTML = '<img src="' + h(u) + '" alt="" data-v="' + h(u) + '"><button type="button" class="rm" aria-label="Убрать">×</button>'; }
           catch (err) { sp.remove(); alert(humanError(err)); }
         }
-      });
+      }
+      inp.value = '';
     });
-    // редактор текста
-    qa('.rte', f).forEach(r => {
-      const area = q('.rte-area', r), file = q('.rte-file', r);
-      q('.rte-bar', r).addEventListener('click', async e => {
-        const b = e.target.closest('button'); if (!b) return;
-        area.focus();
-        const [cmd, arg] = b.dataset.cmd.split(':');
-        if (cmd === 'link') { const u = prompt('Ссылка:'); if (u) document.execCommand('createLink', false, u); }
-        else if (cmd === 'image') file.click();
-        else document.execCommand(cmd, false, arg ? '<' + arg + '>' : null);
-      });
-      file.addEventListener('change', async () => {
-        const fl = file.files[0]; if (!fl) return;
-        try { const u = await BK.upload(fl); area.focus(); document.execCommand('insertHTML', false, '<figure><img src="' + u + '" alt=""></figure><p></p>'); }
-        catch (err) { alert(humanError(err)); }
-        file.value = '';
-      });
+    // конструктор
+    f.addEventListener('click', e => {
+      const rm = e.target.closest('.rm'); if (rm) { rm.parentNode.remove(); return; }
+      const bld = e.target.closest('.bld'); if (!bld) return;
+      const list = q('.bld-list', bld);
+      const add = e.target.closest('[data-add]');
+      if (add) { list.insertAdjacentHTML('beforeend', partHtml({ t: add.dataset.add })); q('.bld-tpl', bld).hidden = true; list.lastElementChild.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+      const tpl = e.target.closest('[data-tpl]');
+      if (tpl) { list.innerHTML = TEMPLATES[tpl.dataset.tpl].map(partHtml).join(''); q('.bld-tpl', bld).hidden = true; return; }
+      const a = e.target.closest('[data-a]');
+      if (a) {
+        const bk = a.closest('.bk');
+        if (a.dataset.a === 'up' && bk.previousElementSibling) bk.parentNode.insertBefore(bk, bk.previousElementSibling);
+        if (a.dataset.a === 'down' && bk.nextElementSibling) bk.parentNode.insertBefore(bk.nextElementSibling, bk);
+        if (a.dataset.a === 'dup') bk.insertAdjacentHTML('afterend', partHtml(readParts({ querySelectorAll: () => [bk] })[0] || { t: bk.dataset.t }));
+        if (a.dataset.a === 'del' && confirm('Удалить этот блок?')) bk.remove();
+        return;
+      }
+      const cmd = e.target.closest('.bk-bar [data-cmd]');
+      if (cmd) {
+        const area = q('.bk-rich', cmd.closest('.bk')); area.focus();
+        if (cmd.dataset.cmd === 'link') { const u = prompt('Ссылка:'); if (u) document.execCommand('createLink', false, u); }
+        else document.execCommand(cmd.dataset.cmd, false, null);
+      }
     });
+    // предпросмотр
+    const pv = q('#admPreview');
+    if (pv) pv.onclick = () => {
+      const { slug, data } = serialize(f);
+      if (!data.title) { alert('Добавьте название'); return; }
+      const s = BK.toStory({ slug: slug || 'preview', status: 'published', data });
+      const m = document.createElement('div'); m.className = 'prev-modal';
+      m.innerHTML = '<div class="prev-bar"><b>Предпросмотр</b><span class="muted small">так статья будет выглядеть на сайте</span><button type="button" class="pill-link">Закрыть</button></div><div class="prev-body">' + pageStory(s) + '</div>';
+      document.body.appendChild(m); document.body.classList.add('noscroll');
+      q('.prev-bar button', m).onclick = () => { m.remove(); document.body.classList.remove('noscroll'); };
+    };
     const del = q('#admDel');
     if (del) del.onclick = async () => {
       if (!confirm('Удалить запись из базы? Если она есть в content.js, вернётся исходная версия.')) return;
@@ -282,26 +436,9 @@
     };
     f.addEventListener('submit', async e => {
       e.preventDefault();
-      const note = q('.adm-save .note', f); note.className = 'note'; note.textContent = 'Сохраняем…';
-      const slug = slugIn.value.trim();
-      const it = (BK.items || []).find(i => i.collection === coll && i.slug === slug);
-      const stat = BK.statics[coll].find(x => x.slug === slug);
-      const data = it ? JSON.parse(JSON.stringify(it.data)) : (stat ? JSON.parse(JSON.stringify(stat)) : {});
-      delete data.slug; delete data._db;
-      qa('[data-k]', f).forEach(el => {
-        const k = el.dataset.k, t = el.dataset.t;
-        let v;
-        if (t === 'lines') v = el.value.split('\n').map(s => s.trim()).filter(Boolean).map(s => coll === 'travel' && k === 'program' && s.includes('|') ? s.split('|').map(x => x.trim()) : s);
-        else if (t === 'number') v = el.value === '' ? null : +el.value;
-        else if (t === 'checks') v = qa('input:checked', el).map(c => c.value);
-        else if (t === 'image') v = q('input:not([type=file])', el).value.trim();
-        else if (t === 'images') v = qa('img[data-v]', el).map(i => i.dataset.v);
-        else if (t === 'rich') v = el.innerHTML.trim();
-        else v = el.value.trim();
-        setP(data, k, v);
-      });
+      const note = q('.ed-actions .note', f); note.className = 'note'; note.textContent = 'Сохраняем…';
+      const { slug, it, data } = serialize(f);
       if (coll === 'stories' && data.youtube) data.youtube = String(data.youtube).replace(/.*(?:youtu\.be\/|v=|embed\/)([\w-]{11}).*/, '$1');
-      if (coll === 'stories' && data.body && stat && stat.blocks) { /* у особых историй сохраняем блоки, текст добавляется отдельным блоком */ }
       try {
         await BK.saveItem(coll, slug, q('#f-status', f).value, data, it ? undefined : Date.now() % 2147483647);
         note.textContent = 'Сохранено ✓';
@@ -313,15 +450,19 @@
   async function adminTab(tab, slug) {
     const main = q('#admMain'); if (!main) return;
     try {
-      if (FIELDS[tab]) { main.innerHTML = slug ? editor(tab, decodeURIComponent(slug)) : listCollection(tab); bindEditor(); return; }
+      if (tab === 'dashboard') { await dashboard(main); return; }
+      if (FIELDS[tab]) {
+        main.innerHTML = slug ? editor(tab, decodeURIComponent(slug)) : listCollection(tab); bindEditor();
+        const sIn = q('#admSearch'); if (sIn) sIn.oninput = () => qa('.adm-row', main).forEach(r => { r.hidden = !r.dataset.s.includes(sIn.value.toLowerCase().trim()); });
+        return;
+      }
       if (tab === 'orders') {
         const [list, users] = await Promise.all([BK.admin.orders(), BK.admin.users()]);
         const em = Object.fromEntries(users.map(u => [u.id, u.email]));
         const sum = list.filter(o => o.status === 'paid').reduce((a, o) => a + Number(o.amount), 0);
         main.innerHTML = '<div class="adm-head"><h1 class="display md">Заказы</h1><p class="muted">Оплачено: <b>' + money(sum) + '</b></p></div>' +
-          (list.length ? '<div class="tbl">' + list.map(o => '<div class="tr"><span>' + date(o.created_at) + '</span><b>' + h(o.title) + '<br><small class="muted">' + KIND[o.kind] + ' · ' + h(em[o.user_id] || '') + '</small></b>' +
-            '<span>' + h(o.contact_name || '') + '<br><small>' + h(o.contact || '') + '</small></span><span>' + money(o.amount) + '</span>' +
-            '<select data-order="' + o.id + '">' + Object.entries(STATUS).map(([v, t]) => '<option value="' + v + '"' + (v === o.status ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></div>').join('') + '</div>' : '<p class="muted">Заказов пока нет.</p>');
+          (list.length ? '<div class="adm-list">' + list.map(o => '<div class="adm-row"><span class="adm-row-t"><b>' + h(o.title) + '</b><small>' + date(o.created_at) + ' · ' + KIND[o.kind] + ' · ' + h(em[o.user_id] || '') + ' · ' + h(o.contact_name || '') + ' ' + h(o.contact || '') + '</small></span>' +
+            '<span class="adm-sum">' + money(o.amount) + '</span><select data-order="' + o.id + '">' + Object.entries(STATUS).map(([v, t]) => '<option value="' + v + '"' + (v === o.status ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></div>').join('') + '</div>' : '<p class="muted">Заказов пока нет.</p>');
         qa('[data-order]', main).forEach(s => s.onchange = async () => { try { await BK.admin.setOrder(s.dataset.order, s.value); } catch (e) { alert(humanError(e)); } });
         return;
       }
@@ -352,8 +493,8 @@
       }
       if (tab === 'users') {
         const list = await BK.admin.users();
-        main.innerHTML = '<div class="adm-head"><h1 class="display md">Пользователи</h1><p class="muted">' + list.length + '</p></div><div class="tbl">' + list.map(u =>
-          '<div class="tr"><b>' + h(u.name || '—') + '</b><span>' + h(u.email) + '</span><span>' + date(u.created_at) + '</span>' +
+        main.innerHTML = '<div class="adm-head"><h1 class="display md">Пользователи</h1><p class="muted">' + list.length + '</p></div><div class="adm-list">' + list.map(u =>
+          '<div class="adm-row"><span class="adm-av">' + h((u.name || u.email || '?').charAt(0).toUpperCase()) + '</span><span class="adm-row-t"><b>' + h(u.name || '—') + '</b><small>' + h(u.email) + ' · ' + date(u.created_at) + '</small></span>' +
           '<select data-role="' + u.id + '"' + (u.id === BK.user.id ? ' disabled' : '') + '><option value="user"' + (u.role === 'user' ? ' selected' : '') + '>Пользователь</option><option value="admin"' + (u.role === 'admin' ? ' selected' : '') + '>Администратор</option></select></div>').join('') + '</div>';
         qa('[data-role]', main).forEach(s => s.onchange = async () => {
           if (s.value === 'admin' && !confirm('Дать этому пользователю полный доступ к админ-панели?')) { s.value = 'user'; return; }
@@ -375,7 +516,7 @@
     mount(sec, sub, item) {
       if (sec === 'login' || sec === 'register') mountAuth();
       if (sec === 'account') mountAccount();
-      if (sec === 'admin' && BK.isAdmin) adminTab(sub || 'stories', item);
+      if (sec === 'admin' && BK.isAdmin) adminTab(sub || 'dashboard', item);
     },
     checkout
   };

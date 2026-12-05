@@ -80,7 +80,7 @@ function card(s, opt) {
   const soon = s.status === 'soon';
   const media = s.cover && s.cover.video
     ? '<figure class="ph"><video class="mv" muted loop playsinline preload="none" poster="' + esc(s.cover.img) + '" data-src="' + esc(s.cover.video) + '"></video></figure>'
-    : fig(s.cover && s.cover.img, { fallback: s.cover && s.cover.fallback, label: s.title, alt: s.title, sizes: '(max-width:480px) 50vw, (max-width:960px) 25vw, 15vw' });
+    : fig(coverFor(s, 'v'), { fallback: s.cover && s.cover.fallback, label: s.title, alt: s.title, sizes: '(max-width:480px) 50vw, (max-width:960px) 25vw, 15vw' });
   const meta = s.tag ? s.tag : s.cats.map(catName).join(' · ') + (s.place && !opt.noPlace ? ' · ' + s.place : '');
   const inner = '<div class="poster">' + media +
     '<span class="fmt">' + esc(soon ? t('ui.soon') : s.type) + '</span>' +
@@ -401,6 +401,8 @@ const BLOCKS = {
       '<a class="pill-link" href="#/about/works/' + w.slug + '">Страница проекта →</a></div></section>';
   },
 
+  'photo': b => '<section class="b-photo size-' + (b.size || 'normal') + '"><figure class="wrap">' + imgTag(b.src, { zoom: true, alt: b.caption || '', sizes: '100vw' }) + (b.caption ? '<figcaption>' + esc(b.caption) + '</figcaption>' : '') + '</figure></section>',
+
   'html': b => '<section class="b-text b-html"><div class="narrow rich">' + cleanHtml(b.html) + '</div></section>',
 
   'end': b =>
@@ -410,7 +412,7 @@ const BLOCKS = {
 // разрешаем только безопасные теги из редактора статей
 function cleanHtml(html) {
   const tpl = document.createElement('template'); tpl.innerHTML = html || '';
-  const OK = { P: 1, H2: 1, H3: 1, B: 1, STRONG: 1, I: 1, EM: 1, BLOCKQUOTE: 1, UL: 1, OL: 1, LI: 1, A: 1, BR: 1, FIGURE: 1, IMG: 1, FIGCAPTION: 1 };
+  const OK = { HR: 1, P: 1, H2: 1, H3: 1, B: 1, STRONG: 1, I: 1, EM: 1, BLOCKQUOTE: 1, UL: 1, OL: 1, LI: 1, A: 1, BR: 1, FIGURE: 1, IMG: 1, FIGCAPTION: 1 };
   (function walk(n) {
     Array.from(n.children).forEach(el => {
       if (/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|TEMPLATE|SVG|MATH)$/i.test(el.tagName)) { el.remove(); return; }
@@ -591,21 +593,98 @@ function aboutProject() {
   '<section class="next-sec"><a href="#/about/partnership"><span class="label">05</span><span class="display md">' + P.supportBtn + ' →</span></a></section>';
 }
 
+/* ---------- обложка нужного формата: 'v' — вертикальная, 'h' — горизонтальная ---------- */
+function coverFor(s, orient) {
+  const v = s.cover && s.cover.img, h = s.coverWide || (s.cover && s.cover.wide);
+  return orient === 'h' ? (h || v) : (v || h);
+}
+
+/* ---------- РАБОТЫ: фото · видео · кино · публикации, раскладка как в Pinterest ---------- */
+const WTYPES = [['all', { ru: 'Все', ky: 'Баары', en: 'All' }], ['photo', { ru: 'Фото', ky: 'Сүрөт', en: 'Photo' }], ['video', { ru: 'Видео', ky: 'Видео', en: 'Video' }],
+  ['film', { ru: 'Кино', ky: 'Кино', en: 'Film' }], ['article', { ru: 'Публикации', ky: 'Жарыялар', en: 'Publications' }]];
+const wLabel = k => { const x = WTYPES.find(w => w[0] === k); return x ? (x[1][lang] || x[1].ru) : k; };
 let workFilter = 'all';
+
+function workItems() {
+  const items = [];
+  published(WORKS).forEach(w => {
+    const k = w.kind || 'article';
+    if (k === 'photo') return;   // фотосерии показываем отдельными снимками ниже
+    items.push({ kind: k, title: w.title, sub: w.excerpt, img: w.cover, vertical: !!w.vertical, video: w.video, youtube: w.youtube,
+      href: w.story && story(w.story) ? '#/stories/' + w.story : '#/about/works/' + w.slug, page: '#/about/works/' + w.slug });
+  });
+  PHOTO_WORKS.forEach(p => items.push({ kind: 'photo', title: p[1], sub: p[2], img: PIC(p[0] + '-sm'), name: p[0] }));
+  published(STORIES).filter(s => /article|photo story/i.test(s.type)).forEach(s =>
+    items.push({ kind: 'article', title: s.title, sub: s.excerpt, img: coverFor(s, 'v'), href: '#/stories/' + s.slug }));
+  // перемешиваем по типам, чтобы лента выглядела живой, как в Pinterest
+  const by = k => items.filter(i => i.kind === k), lists = [by('photo'), by('video'), by('film'), by('article')], out = [];
+  for (let i = 0; out.length < items.length; i++) lists.forEach((l, n) => { const step = n === 0 ? 3 : 1; for (let j = 0; j < step; j++) { const x = l.shift(); if (x) out.push(x); } });
+  return out;
+}
+
+function workTile(it, i) {
+  const ratio = it.name && IMGDIMS[it.name] ? IMGDIMS[it.name][1] / IMGDIMS[it.name][0] : (it.kind === 'film' || it.vertical || it.kind === 'article' ? 1.4 : 0.6);
+  const open = it.kind === 'photo' || it.kind === 'video';
+  const attrs = open ? ' href="#" data-pop="' + i + '"' : ' href="' + it.href + '"';
+  return '<a class="pin pin-' + it.kind + '"' + attrs + '>' +
+    '<span class="pin-media" style="aspect-ratio:1/' + ratio.toFixed(3) + '">' + fig(it.img, { alt: it.title, label: it.title, sizes: '(max-width:600px) 50vw, 25vw' }) +
+      (it.kind === 'video' ? '<span class="pin-play" aria-hidden="true">▶</span>' : '') +
+      '<span class="pin-badge">' + wLabel(it.kind) + '</span></span>' +
+    '<span class="pin-cap"><b>' + esc(it.title) + '</b>' + (it.sub ? '<span>' + esc(it.sub) + '</span>' : '') + '</span></a>';
+}
+
 function aboutWorks() {
-  const ws = published(WORKS);
-  const cats = WORK_CATS.filter(c => ws.some(w => w.cat === c));
+  const all = workItems();
+  window.__works = all.filter(i => workFilter === 'all' || i.kind === workFilter);
+  const intro = { ru: 'Фото, видео, кино и публикации — всё, что уже создано. Фото и видео открываются прямо здесь, фильмы и публикации — на своей странице.',
+    ky: 'Сүрөттөр, видеолор, кино жана жарыялар — буга чейин жаратылгандардын баары. Сүрөт менен видео ушул жерде ачылат, фильмдер жана жарыялар — өз баракчасында.',
+    en: 'Photos, videos, films and publications — everything made so far. Photos and videos open right here; films and publications have their own pages.' };
   return '' +
-  '<section class="page-hero ph-plain"><div class="ph-txt"><h1 class="display c-rust">Работы</h1>' +
-    '<p class="ph-desc">Все завершённые проекты в одном месте: документальное кино, музыка, культура, туризм, коммерческие и операторские работы.</p></div></section>' +
+  '<section class="page-hero ph-plain"><div class="ph-txt"><h1 class="display c-rust">' + t('about.works') + '</h1><p class="ph-desc">' + (intro[lang] || intro.ru) + '</p></div></section>' +
   aboutNav('works') +
-  '<section class="a-sec"><div class="wrap">' +
-    '<div class="chips static" id="wchips">' + [['all', t('f.all')]].concat(cats.map(c => [c, c])).map(c =>
-      '<button class="chip' + (c[0] === workFilter ? ' active' : '') + '" data-w="' + esc(c[0]) + '">' + esc(c[1]) + '</button>').join('') + '</div>' +
-    '<div class="wgrid" id="wgrid">' + ws.filter(w => workFilter === 'all' || w.cat === workFilter).map(workCard).join('') + '</div>' +
+  '<section class="a-sec works-sec"><div class="wrap">' +
+    '<div class="chips static wchips" id="wchips">' + WTYPES.map(w => {
+      const n = w[0] === 'all' ? all.length : all.filter(i => i.kind === w[0]).length;
+      return '<button class="chip' + (w[0] === workFilter ? ' active' : '') + '" data-w="' + w[0] + '">' + wLabel(w[0]) + ' <span>' + n + '</span></button>'; }).join('') + '</div>' +
+    '<div class="pins">' + window.__works.map(workTile).join('') + '</div>' +
   '</div></section>' +
   nextAbout('#/about/services', t('about.services'));
 }
+
+/* ---------- всплывающее окно: фото и видео ---------- */
+function openPop(i) {
+  const list = window.__works || [], it = list[i]; if (!it) return;
+  let pop = document.getElementById('pop');
+  if (!pop) { pop = document.createElement('div'); pop.id = 'pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-modal', 'true'); document.body.appendChild(pop); }
+  const media = it.kind === 'photo'
+    ? imgTag(PIC(it.name), { alt: it.title, sizes: '90vw', eager: true })
+    : it.youtube ? '<div class="pop-yt"><iframe src="https://www.youtube-nocookie.com/embed/' + it.youtube + '?autoplay=1&rel=0&modestbranding=1&playsinline=1" allow="autoplay; encrypted-media; fullscreen" allowfullscreen title="' + esc(it.title) + '"></iframe></div>'
+    : '<video controls autoplay playsinline poster="' + esc(it.img) + '" src="' + esc(it.video) + '"' + (it.vertical ? ' class="vert"' : '') + '></video>';
+  const more = { ru: 'Подробнее о проекте', ky: 'Долбоор тууралуу кененирээк', en: 'About the project' };
+  pop.innerHTML = '<button type="button" class="pop-x" aria-label="Закрыть">×</button>' +
+    '<button type="button" class="pop-nav prev" aria-label="Назад">‹</button><button type="button" class="pop-nav next" aria-label="Вперёд">›</button>' +
+    '<div class="pop-box"><div class="pop-media">' + media + '</div><div class="pop-cap"><span class="pin-badge">' + wLabel(it.kind) + '</span><b>' + esc(it.title) + '</b>' + (it.sub ? '<span>' + esc(it.sub) + '</span>' : '') +
+      (it.page ? '<a class="pill-link" href="' + it.page + '">' + (more[lang] || more.ru) + ' →</a>' : '') + '</div></div>';
+  pop.dataset.i = i; pop.classList.add('open'); document.body.classList.add('noscroll');
+}
+function closePop() { const pop = document.getElementById('pop'); if (!pop) return; pop.classList.remove('open'); pop.innerHTML = ''; document.body.classList.remove('noscroll'); }
+function stepPop(d) {
+  const list = window.__works || [], pop = document.getElementById('pop'); let i = +pop.dataset.i;
+  for (let n = 0; n < list.length; n++) { i = (i + d + list.length) % list.length; if (list[i].kind === 'photo' || list[i].kind === 'video') break; }
+  openPop(i);
+}
+document.addEventListener('click', e => {
+  const p = e.target.closest('[data-pop]'); if (p) { e.preventDefault(); openPop(+p.dataset.pop); return; }
+  if (!document.getElementById('pop') || !document.getElementById('pop').classList.contains('open')) return;
+  if (e.target.closest('.pop-x') || e.target.id === 'pop') { closePop(); return; }
+  if (e.target.closest('.pop-nav')) { stepPop(e.target.closest('.pop-nav').classList.contains('next') ? 1 : -1); return; }
+  if (e.target.closest('.pop-cap a')) closePop();
+});
+document.addEventListener('keydown', e => {
+  const pop = document.getElementById('pop'); if (!pop || !pop.classList.contains('open')) return;
+  if (e.key === 'Escape') closePop(); if (e.key === 'ArrowRight') stepPop(1); if (e.key === 'ArrowLeft') stepPop(-1);
+});
+window.addEventListener('hashchange', closePop);
 
 function pageWork(w) {
   const row = (label, val) => val ? '<div class="tr-row"><h3>' + label + '</h3><div><p>' + esc(val) + '</p></div></div>' : '';
@@ -836,7 +915,12 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { lb.classLi
 
 /* ---------- появление при прокрутке ---------- */
 const revealObs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); revealObs.unobserve(e.target); } }), { threshold: .12 });
-const observeReveal = () => $$('.rv:not(.in)').forEach(el => revealObs.observe(el));
+const observeReveal = () => {
+  $$('.rv:not(.in)').forEach(el => revealObs.observe(el));
+  // главная: секции плавно появляются при прокрутке
+  $$('.pg-home .fh:not(.fh-hero), .pg-home .fh-cards').forEach(el => { if (!el.classList.contains('in')) { el.classList.add('rvs'); revealObs.observe(el); } });
+  $$('.pins .pin').forEach((el, i) => { if (!el.classList.contains('in')) { el.style.transitionDelay = (i % 4) * 70 + 'ms'; el.classList.add('rvp'); revealObs.observe(el); } });
+};
 
 /* ---------- язык ---------- */
 function setLang(l) {

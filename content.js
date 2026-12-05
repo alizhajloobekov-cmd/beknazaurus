@@ -52,6 +52,7 @@ const STORIES = [
   /* ============ STORIES 01 — СЕЗИМ ============ */
   {
     slug: 'sezim', status: 'published', theme: 'cinema',
+    coverWide: 'media/stories/sezim/frame-01.jpg',
     title: 'Сезим', titleEn: 'SEZIM',
     type: 'Film', cats: ['people', 'culture'], place: 'Кыргызстан', date: '2023',
     excerpt: 'Мой первый документальный фильм — о молодом композиторе.',
@@ -158,6 +159,7 @@ const STORIES = [
   /* ============ Остальные истории (тексты — рабочие черновики) ============ */
   {
     slug: 'avletim', status: 'published', title: 'Авлетим', titleEn: 'AVLETIM',
+    coverWide: PIC('avletim-feature'),
     type: 'Video', cats: ['places', 'people'], place: 'Аксы', keywords: 'Аксы Эч качан айыл село',
     excerpt: 'Место, которое я помню с детства.',
     travel: 'aksy',
@@ -175,6 +177,7 @@ const STORIES = [
   },
   {
     slug: 'kaibar', status: 'published', title: 'Qaibar', keywords: 'Кайбар комуз музыка Ulu too',
+    coverWide: PIC('qaibar-academy-poster'),
     type: 'Video', cats: ['culture', 'people'], place: 'Кыргызстан',
     excerpt: 'Традиционная музыка. Современный язык.',
     cover: { img: PIC('poster-kaibar'), video: VID('loop-kaibar') },
@@ -190,6 +193,7 @@ const STORIES = [
   },
   {
     slug: 'at-bashy', status: 'published', title: 'At-Bashy', keywords: 'Ат-Башы музыка ансамбль клип',
+    coverWide: PIC('at-bashy-poster'),
     type: 'Video', cats: ['culture'], place: 'Кыргызстан',
     excerpt: 'Музыкальное видео.',
     cover: { img: PIC('at-bashy-poster') },
@@ -240,6 +244,7 @@ const STORIES = [
   },
   {
     slug: 'nomad-games', status: 'published', title: 'Игры кочевников',
+    coverWide: PIC('ng-stadium'),
     type: 'Photo story', cats: ['culture', 'people'], place: 'Кыргызстан · 2026', date: '2026',
     excerpt: 'Ночь, всадники и огни арены.',
     cover: { img: PIC('ng-fire2-sm') },
@@ -253,6 +258,7 @@ const STORIES = [
   },
   {
     slug: 'behind-the-scenes', status: 'published', title: 'За кадром',
+    coverWide: PIC('bts-studio'),
     type: 'Photo story', cats: ['people'], place: 'Съёмочные площадки',
     excerpt: 'Камеры, свет и люди, с которыми мы создаём истории.',
     cover: { img: PIC('bts-camera-sm') },
@@ -266,6 +272,7 @@ const STORIES = [
   },
   {
     slug: 'light-silence', status: 'published', title: 'Свет и тишина',
+    coverWide: PIC('poster-mosque'),
     type: 'Video', cats: ['culture', 'places'], place: 'Кыргызстан',
     excerpt: 'Мечеть: арки, купола и человек в луче света.',
     cover: { img: PIC('poster-mosque'), video: VID('loop-mosque') },
@@ -279,6 +286,7 @@ const STORIES = [
   },
   {
     slug: 'issyk-kul', status: 'published', title: 'Иссык-Куль с высоты',
+    coverWide: PIC('bay'),
     type: 'Photo', cats: ['places', 'journey'], place: 'Иссык-Куль',
     excerpt: 'Бирюзовые бухты, красный песок и синева озера.',
     cover: { img: PIC('sunset-v-sm') },
@@ -292,6 +300,7 @@ const STORIES = [
   },
   {
     slug: 'hills', status: 'published', title: 'Горы и пастбища',
+    coverWide: PIC('yurts-green'),
     type: 'Photo', cats: ['places', 'journey'], place: 'Кыргызстан',
     excerpt: 'Юрты на склонах и долины в вечернем свете.',
     cover: { img: PIC('mountain-sm') },
@@ -364,6 +373,7 @@ const WORK_CATS = ['Документальное кино', 'Музыкальн�
 const WORKS = [
   {
     slug: 'qaibar', status: 'published', title: 'QAIBAR', year: '',
+    kind: 'video',
     cat: 'Музыкальные клипы и музыка', cover: PIC('poster-kaibar'), video: VID('full-kaibar'), vertical: true,
     tagline: 'Традиционная музыка. Современный язык. Новое поколение.',
     excerpt: 'Музыкальный проект о кыргызской национальной музыке.',
@@ -376,26 +386,31 @@ const WORKS = [
   },
   {
     slug: 'qaibar-academy', status: 'published', title: 'QAIBAR ACADEMY', year: '',
+    kind: 'video',
     cat: 'Музыкальные клипы и музыка', cover: PIC('qaibar-academy-poster'), video: VID('qaibar-academy'),
     excerpt: 'Тизер музыкальной академии Qaibar.', role: 'Съёмка и монтаж.'
   },
   {
     slug: 'at-bashy', status: 'published', title: 'AT-BASHY', year: '',
+    kind: 'video',
     cat: 'Музыкальные клипы и музыка', cover: PIC('at-bashy-poster'), youtube: '7WS7jcPSjlo',
     excerpt: 'Музыкальное видео.', story: 'at-bashy'
   },
   {
     slug: 'attila-duet', status: 'published', title: 'ATTILA HAN DUET', year: '',
+    kind: 'video',
     cat: 'Музыкальные клипы и музыка', cover: PIC('attila-poster'), video: VID('attila-duet'), vertical: true,
     excerpt: 'Музыкальное видео.', story: 'attila-duet'
   },
   {
     slug: 'frunze-ensemble', status: 'published', title: 'MUSIC IN FRUNZE', year: '',
+    kind: 'video',
     cat: 'Музыкальные клипы и музыка', cover: PIC('frunze-poster'), video: VID('frunze'), vertical: true,
     excerpt: 'Музыкальное видео ансамбля.', story: 'frunze-ensemble'
   },
   {
     slug: 'kun-tiybes', status: 'published', title: 'KÜN TIYBES', year: '',
+    kind: 'article',
     cat: 'Туризм и места', cover: 'media/works/kun-tiybes.jpg',
     tagline: 'Одна история может помочь месту стать заметнее.',
     excerpt: 'Туристический проект, продвинутый через историю бабушки Абидахан.',
@@ -405,18 +420,21 @@ const WORKS = [
   },
   {
     slug: 'sezim', status: 'published', title: 'СЕЗИМ', year: '2023',
+    kind: 'film',
     cat: 'Документальное кино', cover: 'media/stories/sezim/cover.jpg',
     excerpt: 'Дебютный короткометражный документальный фильм.',
     role: 'Режиссёр, оператор.', story: 'sezim'
   },
   {
     slug: 'my-hero', status: 'published', title: 'MY HERO', year: '',
+    kind: 'film',
     cat: 'Операторские и продакшн-работы', cover: 'media/stories/bek-adventures/cover.jpg',
     excerpt: 'Короткометражный фильм Дастана. Оператор-постановщик.',
     role: 'Cinematographer.', story: 'bek-adventures'
   },
   {
     slug: 'nomad-games', status: 'published', title: 'Всемирные игры кочевников', year: '2026',
+    kind: 'photo',
     cat: 'Культура', cover: PIC('ng-fire2-sm'),
     excerpt: 'Фоторепортаж с церемонии и арены.',
     role: 'Фотография.', story: 'nomad-games'
@@ -435,4 +453,22 @@ const SERVICES = [
   { title: 'Контент-мейкинг', short: 'Вертикальные видео, фотографии и материалы для цифровых платформ', who: '', task: '', scope: [], format: '', price: '' },
   { title: 'Операторские услуги', short: 'Работа на съёмочных площадках', who: 'Продакшны, режиссёры', task: '', scope: [], format: '', price: '' },
   { title: 'Бренд-партнёрства', short: 'Совместные публикации и интеграции в авторский контент', who: 'Бренды', task: '', scope: [], format: '', price: '' }
+];
+
+
+/* ---------------------------------------------------------------------
+   ФОТОРАБОТЫ для раздела «Работы» (фильтр «Фото»).
+   [имя файла в media/img, подпись, место]
+   --------------------------------------------------------------------- */
+const PHOTO_WORKS = [
+  ['ng-fire2', 'Всадники в огнях арены', 'Игры кочевников · 2026'], ['valley', 'Долина в вечернем свете', 'Кыргызстан'],
+  ['felt-art', 'Войлочное панно', 'Ремесло'], ['bay2', 'Бирюзовая бухта', 'Иссык-Куль'], ['ng-guard', 'Почётный караул', 'Игры кочевников · 2026'],
+  ['tree-v', 'Одинокое дерево', 'Аксы'], ['yurts-sunset', 'Юрты на закате', 'Кыргызстан'], ['cooking', 'Плов на открытом огне', 'Кыргызстан'],
+  ['fortress', 'Старая крепость', 'Кыргызстан'], ['ng-show', 'Открытие Игр', 'Игры кочевников · 2026'], ['red-shore', 'Красный берег', 'Иссык-Куль'],
+  ['mountain', 'Горное ущелье', 'Кыргызстан'], ['felt-circle', 'Войлочный круг', 'Ремесло'], ['window', 'Окно в горы', 'Кыргызстан'],
+  ['yurt-door', 'Дверь юрты', 'Кыргызстан'], ['ng-horses', 'Всадники', 'Игры кочевников · 2026'], ['coast', 'Южный берег', 'Иссык-Куль'],
+  ['sunset-v', 'Закат над озером', 'Иссык-Куль'], ['canyon', 'Каньон', 'Кыргызстан'], ['ng-arena', 'Арена', 'Игры кочевников · 2026'],
+  ['lake-dusk', 'Сумерки на озере', 'Иссык-Куль'], ['chess', 'Шахматы у озера', 'Иссык-Куль'], ['yurt-swing', 'Качели у юрты', 'Иссык-Куль'],
+  ['bts-camera', 'На съёмочной площадке', 'За кадром'], ['ng-crown', 'Тюндук', 'Игры кочевников · 2026'], ['camp', 'Юрточный лагерь', 'Иссык-Куль'],
+  ['fields', 'Поля сверху', 'Кыргызстан'], ['bts-field', 'Съёмка в саду', 'За кадром'], ['boat', 'Катер', 'Иссык-Куль'], ['ng-phone', 'Свет арены', 'Игры кочевников · 2026']
 ];

@@ -19,16 +19,43 @@
   };
 
   /* ---------- статья из базы → объект истории для шаблонов ---------- */
+  // статья из конструктора (data.parts) → блоки страницы
+  const esc2 = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function partsToBlocks(parts, d) {
+    const out = []; let html = '';
+    const flush = () => { if (html) { out.push({ t: 'html', html }); html = ''; } };
+    (parts || []).forEach(p => {
+      if (p.t === 'h2') html += '<h2>' + esc2(p.text) + '</h2>';
+      else if (p.t === 'text') html += p.html || '';
+      else if (p.t === 'divider') html += '<hr>';
+      else {
+        flush();
+        if (p.t === 'quote') out.push({ t: 'quote', text: esc2(p.text) + (p.author ? '<br><small>— ' + esc2(p.author) + '</small>' : '') });
+        if (p.t === 'photo' && p.src) out.push({ t: 'photo', src: p.src, caption: p.caption, size: p.size || 'normal' });
+        if (p.t === 'gallery' && p.items && p.items.length) out.push({ t: 'photos', items: p.items });
+        if (p.t === 'video' && p.src) out.push({ t: 'player', src: p.src, poster: p.poster || '', caption: p.caption || '', vertical: !!p.vertical });
+        if (p.t === 'youtube' && p.id) out.push({ t: 'film', title: p.title || 'Смотреть', name: d.title, youtube: String(p.id).replace(/.*(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11}).*/, '$1'), poster: d.coverWide || d.cover.img, meta: d.type || '', button: 'YouTube' });
+      }
+    });
+    flush();
+    return out;
+  }
   function toStory(it) {
     const d = Object.assign({}, it.data, { slug: it.slug, status: it.status, _db: true });
     if (!d.cats || !d.cats.length) d.cats = ['people'];
     if (!d.cover) d.cover = {};
+    const heroImg = d.coverWide || d.cover.img;
+    if (d.parts && d.parts.length) {
+      const b = [{ t: 'hero', video: d.cover.video, img: heroImg }];
+      d.blocks = b.concat(partsToBlocks(d.parts, d), [{ t: 'related', title: 'Ещё истории' }]);
+      return d;
+    }
     if (d.blocks && d.body && !d.blocks.some(b => b.t === 'html')) d.blocks.splice(1, 0, { t: 'html', html: d.body });
     if (!d.blocks) {
       const b = [];
-      if (d.cover.video || d.cover.img) b.push({ t: 'hero', video: d.cover.video, img: d.cover.img });
+      if (d.cover.video || heroImg) b.push({ t: 'hero', video: d.cover.video, img: heroImg });
       if (d.body) b.push({ t: 'html', html: d.body });
-      if (d.youtube) b.push({ t: 'film', title: 'Смотреть', name: d.title, youtube: d.youtube, poster: d.cover.img, meta: d.type || '', button: 'Открыть на YouTube' });
+      if (d.youtube) b.push({ t: 'film', title: 'Смотреть', name: d.title, youtube: d.youtube, poster: heroImg, meta: d.type || '', button: 'Открыть на YouTube' });
       if (d.gallery && d.gallery.length) b.push({ t: 'photos', items: d.gallery });
       if (d.quote) b.push({ t: 'quote', text: d.quote });
       b.push({ t: 'related', title: 'Ещё истории' });
@@ -55,6 +82,7 @@
   }
 
   BK.applyItems = apply;
+  BK.toStory = toStory;
   BK.loadContent = async function () {
     if (!on) return;
     const { data, error } = await db.from('items').select('*').order('sort', { ascending: false });
