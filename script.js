@@ -352,7 +352,7 @@ const BLOCKS = {
 
   'player': b =>
     '<section class="b-player"><div class="wrap">' +
-      '<video controls playsinline preload="metadata" poster="' + esc(b.poster) + '" src="' + esc(b.src) + '"' + (b.vertical ? ' class="vert"' : '') + '></video>' +
+      '<video controls playsinline preload="' + (b.poster ? 'none' : 'metadata') + '" poster="' + esc(b.poster) + '" src="' + esc(b.src) + '"' + (b.vertical ? ' class="vert"' : '') + '></video>' +
       '<p class="caption">' + (b.caption ? esc(b.caption) + ' · ' : '') + 'Музыка сайта на время просмотра приглушится.</p>' +
     '</div></section>',
 
@@ -803,9 +803,24 @@ function renderFooter() {
         (c.telegram ? '<a href="' + esc(c.telegram) + '" target="_blank" rel="noopener">Telegram</a>' : '') +
         '<a href="#/about/services">' + F.write + ' →</a></div>' +
     '</div>' +
+    '<form class="ft-sub" id="subForm"><div class="ft-sub-t"><b>' + F.subTitle + '</b><span>' + F.subText + '</span></div>' +
+      '<div class="ft-sub-f"><input type="email" name="email" required placeholder="email@example.com" aria-label="Email"><button class="pill-link" type="submit">' + F.subBtn + '</button></div>' +
+      '<p class="ft-sub-note" role="status"></p></form>' +
     '<div class="ft-bottom"><span>© ' + SITE.year + ' BEKNAZAURUS · ' + F.rights + '</span>' +
       '<span class="ft-langs">' + ['ru', 'en', 'ky'].map(l => '<button data-lang="' + l + '"' + (l === lang ? ' class="active"' : '') + '>' + ({ ru: 'RU', en: 'ENG', ky: 'KG' })[l] + '</button>').join('') + '</span></div>';
   $$('#foot [data-lang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+  $('#subForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = e.target, note = $('.ft-sub-note', f), email = f.email.value.trim();
+    try {
+      if (!(window.BK && BK.on)) throw new Error('off');
+      f.querySelector('button').disabled = true;
+      await BK.sendMessage('subscribe', { email, lang });
+      try { localStorage.setItem('bekn_sub', '1'); } catch (_) {}
+      f.classList.add('done'); note.textContent = F.subDone;
+    } catch (err) { note.textContent = F.subErr; f.querySelector('button').disabled = false; }
+  });
+  try { if (localStorage.getItem('bekn_sub')) { $('#subForm').classList.add('done'); $('#subForm .ft-sub-note').textContent = F.subDone; } } catch (_) {}
 }
 
 /* ====================================================================
@@ -814,15 +829,21 @@ function renderFooter() {
 const sBox = $('#search'), qIn = $('#q');
 function openSearch() { sBox.hidden = false; document.body.classList.add('noscroll'); qIn.value = ''; runSearch(); setTimeout(() => qIn.focus(), 30); }
 function closeSearch() { sBox.hidden = true; document.body.classList.remove('noscroll'); }
+// маленькая версия картинки для превью (если она есть)
+function smallImg(src) {
+  const m = /^media\/img\/([\w-]+)\.jpg$/.exec(src || '');
+  return m && IMGDIMS[m[1]] && !/-sm$/.test(m[1]) ? PIC(m[1] + '-sm') : src;
+}
 function runSearch() {
   const q = qIn.value.trim().toLowerCase();
   const pool = []
-    .concat(STORIES.filter(s => s.status === 'published').map(s => ({ k: t('nav.stories'), title: s.title, sub: s.excerpt, href: '#/stories/' + s.slug, txt: [s.title, s.titleEn, s.keywords, s.excerpt, s.place, s.type].concat(s.cats.map(catName)).join(' ') })))
-    .concat(TRAVEL.filter(x => x.kind !== 'past').map(x => ({ k: t('nav.travel'), title: x.title, sub: x.excerpt, href: '#/travel/' + x.slug, txt: [x.title, x.excerpt, x.region].join(' ') })))
-    .concat(published(WORKS).map(w => ({ k: t('about.works'), title: w.title, sub: w.excerpt, href: '#/about/works/' + w.slug, txt: [w.title, w.excerpt, w.cat, w.about].join(' ') })))
+    .concat(STORIES.filter(s => s.status === 'published').map(s => ({ k: t('nav.stories'), img: coverFor(s, 'v'), title: s.title, sub: s.excerpt, href: '#/stories/' + s.slug, txt: [s.title, s.titleEn, s.keywords, s.excerpt, s.place, s.type].concat(s.cats.map(catName)).join(' ') })))
+    .concat(TRAVEL.filter(x => x.kind !== 'past').map(x => ({ k: t('nav.travel'), img: x.cover, title: x.title, sub: x.excerpt, href: '#/travel/' + x.slug, txt: [x.title, x.excerpt, x.region].join(' ') })))
+    .concat(published(WORKS).map(w => ({ k: t('about.works'), img: w.cover, title: w.title, sub: w.excerpt, href: '#/about/works/' + w.slug, txt: [w.title, w.excerpt, w.cat, w.about].join(' ') })))
     .concat(SERVICES.map(s => ({ k: t('about.services'), title: s.title, sub: s.short, href: '#/about/services', txt: s.title + ' ' + s.short })));
   const res = q ? pool.filter(p => p.txt.toLowerCase().includes(q)) : pool.slice(0, 8);
-  $('#results').innerHTML = res.length ? res.map(r => '<a href="' + r.href + '"><span class="k">' + esc(r.k) + '</span><b>' + esc(r.title) + '</b><span>' + esc(r.sub || '') + '</span></a>').join('')
+  $('#results').innerHTML = res.length ? res.map(r => '<a href="' + r.href + '" class="sr' + (r.img ? ' has-img' : '') + '">' + (r.img ? '<img src="' + esc(smallImg(r.img)) + '" alt="" loading="lazy">' : '') +
+    '<span class="sr-t"><span class="k">' + esc(r.k) + '</span><b>' + esc(r.title) + '</b><span>' + esc(r.sub || '') + '</span></span></a>').join('')
     : '<p class="empty">' + t('ui.noresults') + '</p>';
 }
 $('#searchBtn').addEventListener('click', openSearch);
@@ -884,7 +905,35 @@ function route() {
   const sn = $('.subnav'), act = sn && $('a.active', sn);
   if (act) sn.scrollLeft = act.offsetLeft - (sn.clientWidth - act.offsetWidth) / 2;
   if (window.BKPages && BKPages.has(sec)) BKPages.mount(sec, sub, item);
+  if (cls === 'story-page') addReadTime();
+  readBar.hidden = cls !== 'story-page'; onScrollUi();
+  if (window.BK && BK.track && BK.ready) BK.track('/' + h);
 }
+
+/* ---------- время чтения и полоса прогресса в статьях ---------- */
+const readBar = document.createElement('div');
+readBar.id = 'readbar'; readBar.hidden = true; readBar.innerHTML = '<i></i>';
+document.body.appendChild(readBar);
+function addReadTime() {
+  const words = (app.innerText || '').split(/\s+/).filter(Boolean).length;
+  const vids = $$('video[controls], .yt-facade', app).length;
+  const min = Math.max(1, Math.round(words / 180));
+  const txt = { ru: min + ' мин чтения', ky: min + ' мүн окуу', en: min + ' min read' }[lang] || min + ' мин';
+  const at = $('.b-hero .in, .hf-txt, .b-comic-cover, .story header', app);
+  if (at && !$('.read-time', app)) at.insertAdjacentHTML('beforeend', '<p class="read-time">' + txt + (vids ? ' · ▶ ' + vids : '') + '</p>');
+}
+
+/* ---------- кнопка «наверх» ---------- */
+const toTop = document.createElement('button');
+toTop.id = 'totop'; toTop.type = 'button'; toTop.setAttribute('aria-label', 'Наверх'); toTop.innerHTML = '↑';
+toTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+document.body.appendChild(toTop);
+function onScrollUi() {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  if (!readBar.hidden) readBar.firstChild.style.transform = 'scaleX(' + (max > 0 ? Math.min(1, scrollY / max) : 0) + ')';
+  toTop.classList.toggle('show', scrollY > innerHeight * 1.5);
+}
+window.addEventListener('scroll', onScrollUi, { passive: true });
 let lastY = 0;
 function updateHeader() {
   const y = scrollY, solid = y > 40;
@@ -919,6 +968,11 @@ const observeReveal = () => {
   $$('.rv:not(.in)').forEach(el => revealObs.observe(el));
   // главная: секции плавно появляются при прокрутке
   $$('.pg-home .fh:not(.fh-hero), .pg-home .fh-cards').forEach(el => { if (!el.classList.contains('in')) { el.classList.add('rvs'); revealObs.observe(el); } });
+  // остальные страницы: секции мягко проявляются
+  $$('#app:not(.pg-home):not([class*="pg-bk-"]) > section:not(:first-child)').forEach(el => {
+    if (el.classList.contains('in') || el.querySelector('#chips') || el.getBoundingClientRect().top < innerHeight) return;
+    el.classList.add('rvsec'); revealObs.observe(el);
+  });
   $$('.pins .pin').forEach((el, i) => { if (!el.classList.contains('in')) { el.style.transitionDelay = (i % 4) * 70 + 'ms'; el.classList.add('rvp'); revealObs.observe(el); } });
 };
 
@@ -930,6 +984,7 @@ function setLang(l) {
   $$('.langsw button').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
   qIn.placeholder = lang === 'en' ? 'Search stories, journeys and works' : lang === 'ky' ? 'Окуялар, саякаттар жана иштер боюнча издөө' : 'Поиск по историям, путешествиям и работам';
   try { localStorage.setItem('bekn_lang', lang); } catch (e) {}
+  if (window.BK && BK.relang) BK.relang();
   renderFooter();
   if (window.BKacct) BKacct();
   if (app.innerHTML) { const y = scrollY; route(); window.scrollTo(0, y); }

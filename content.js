@@ -132,13 +132,13 @@ const STORIES = [
     title: 'Приключения Бекназара',
     type: 'Photo comic', cats: ['people'], place: 'Author · Behind the scenes', date: '2025',
     excerpt: 'Как я оказался оператором на съёмках фильма «My Hero».',
-    cover: { img: 'media/stories/bek-adventures/cover.jpg' },
+    cover: { img: PIC('bts-camera') },
     seo: { title: 'Приключения Бекназара — авторский фотокомикс',
            description: 'Закулисье съёмок короткометражного фильма «My Hero» глазами Бекназара. Фотокомикс.' },
     blocks: [
-      { t: 'comic-cover', img: 'media/stories/bek-adventures/cover.jpg', label: "Author's photo comic" },
-      { t: 'comic', dir: 'media/stories/bek-adventures/',
-        pages: ['page-01.jpg', 'page-02.jpg', 'page-03.jpg', 'page-04.jpg', 'page-05.jpg', 'page-06.jpg', 'page-07.jpg'] },
+      { t: 'comic-cover', img: PIC('bts-camera'), label: 'Behind the scenes · My Hero' },
+      // страницы комикса появятся, когда Бекназар их пришлёт; пока — кадры со съёмок
+      { t: 'photos', items: ['bts-crew', 'bts-rig', 'bts-field', 'bts-studio', 'bts-silhouette', 'bts-bw'] },
       { t: 'note', label: 'Note from Beknazar', title: 'Как это было', paras: [
         'Меня недавно позвал Дастан в свой короткометражный фильм «My Hero» в качестве оператора. Сняли за три смены. Команда была крутая.',
         'Я, честно говоря, сначала сомневался, что они справятся с организацией проекта. Они справились. И ещё как. Три смены, недосып, стресс, куча организационных вопросов — но проект вытянули. А самое главное — они нашли спонсоров.',
@@ -411,7 +411,7 @@ const WORKS = [
   {
     slug: 'kun-tiybes', status: 'published', title: 'KÜN TIYBES', year: '',
     kind: 'article',
-    cat: 'Туризм и места', cover: 'media/works/kun-tiybes.jpg',
+    cat: 'Туризм и места', cover: PIC('yurt-door'),
     tagline: 'Одна история может помочь месту стать заметнее.',
     excerpt: 'Туристический проект, продвинутый через историю бабушки Абидахан.',
     about: 'KÜN TIYBES — туристический проект, который я продвигал через историю своей бабушки Абидахан. В рамках работы был создан видеоматериал, опубликованный в соавторстве с новой страницей проекта. Этот пример показывает, как личная история может привлечь внимание к месту и помочь сформировать его первую аудиторию.',
@@ -428,7 +428,7 @@ const WORKS = [
   {
     slug: 'my-hero', status: 'published', title: 'MY HERO', year: '',
     kind: 'film',
-    cat: 'Операторские и продакшн-работы', cover: 'media/stories/bek-adventures/cover.jpg',
+    cat: 'Операторские и продакшн-работы', cover: PIC('bts-camera'),
     excerpt: 'Короткометражный фильм Дастана. Оператор-постановщик.',
     role: 'Cinematographer.', story: 'bek-adventures'
   },

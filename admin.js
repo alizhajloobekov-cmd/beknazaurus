@@ -147,9 +147,10 @@
     orders: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>',
     messages: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
     comments: '<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>',
+    settings: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>',
     users: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3.3-6 6.5-6s6 2 6.5 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14c3 0 5 1.6 5.5 5"/></svg>'
   };
-  const TABS = [['dashboard', 'Обзор'], ['stories', 'Статьи и истории'], ['travel', 'Путешествия'], ['works', 'Работы'], ['services', 'Услуги'], ['orders', 'Заказы'], ['messages', 'Сообщения'], ['comments', 'Комментарии'], ['users', 'Пользователи']];
+  const TABS = [['dashboard', 'Обзор'], ['stories', 'Статьи и истории'], ['travel', 'Путешествия'], ['works', 'Работы'], ['services', 'Услуги'], ['orders', 'Заказы'], ['messages', 'Сообщения'], ['comments', 'Комментарии'], ['users', 'Пользователи'], ['settings', 'Настройки']];
   const ST = { draft: 'Черновик', published: 'Опубликовано', soon: 'Скоро', hidden: 'Скрыто' };
 
   // поля редакторов (type: text | area | lines | number | select | checks | image | images | parts)
@@ -159,6 +160,7 @@
       ['type', 'Тип материала', 'select', 0, ['Article', 'Photo story', 'Video', 'Film', 'Photo', 'Comic', 'Другой']],
       ['cats', 'Категории', 'checks', 0, [['people', 'Люди'], ['places', 'Места'], ['culture', 'Культура'], ['journey', 'Путешествия']]],
       ['place', 'Место', 'text'], ['date', 'Дата / год', 'text'],
+      ['publishAt', 'Опубликовать автоматически (дата и время, необязательно)', 'datetime'],
       ['cover.img', 'Обложка вертикальная — для карточек (2:3)', 'image'], ['coverWide', 'Обложка горизонтальная — для широких блоков (16:9)', 'image'],
       ['cover.video', 'Видео-превью для карточки (.mp4, необязательно)', 'text'],
       ['parts', 'Содержание статьи', 'parts'],
@@ -201,8 +203,9 @@
   /* ---------- Обзор ---------- */
   async function dashboard(main) {
     const db = BK.db;
-    const [orders, msgs, coms, users] = await Promise.all([BK.admin.orders(), BK.admin.messages(),
-      db.from('comments').select('id,author_name,body,target,created_at').order('created_at', { ascending: false }).limit(5), BK.admin.users()]);
+    const [orders, msgs, coms, users, stats] = await Promise.all([BK.admin.orders(), BK.admin.messages(),
+      db.from('comments').select('id,author_name,body,target,created_at').order('created_at', { ascending: false }).limit(5), BK.admin.users(), BK.admin.stats(30)]);
+    const subs = msgs.filter(m => m.form === 'subscribe'), forms = msgs.filter(m => m.form !== 'subscribe');
     const count = c => { const d = (BK.items || []).filter(i => i.collection === c); const s = new Set(d.map(i => i.slug)); return d.length + BK.statics[c].filter(x => !s.has(x.slug)).length; };
     const drafts = (BK.items || []).filter(i => i.status === 'draft').length;
     const paid = orders.filter(o => o.status === 'paid').reduce((a, o) => a + Number(o.amount), 0);
@@ -214,19 +217,40 @@
         tile(count('stories'), 'статей и историй', '#/admin/stories') + tile(drafts, 'черновиков', '#/admin/stories') +
         tile(count('travel'), 'путешествий', '#/admin/travel') + tile(count('works'), 'работ', '#/admin/works') +
         tile(money(paid), 'оплачено', '#/admin/orders', 1) + tile(orders.filter(o => o.status === 'pending').length, 'ждут оплаты', '#/admin/orders') +
-        tile(msgs.filter(m => !m.is_read).length, 'новых сообщений', '#/admin/messages', msgs.some(m => !m.is_read)) + tile(users.length, 'пользователей', '#/admin/users') +
-      '</div>' +
+        tile(forms.filter(m => !m.is_read).length, 'новых сообщений', '#/admin/messages', forms.some(m => !m.is_read)) + tile(users.length, 'пользователей', '#/admin/users') +
+      '</div>' + statsCard(stats) +
       '<div class="dash-cols"><div class="dash-card"><div class="dash-card-h"><h3>Последние комментарии</h3><a href="#/admin/comments">Все →</a></div>' +
         (comList.length ? comList.map(c => '<p class="dash-li"><b>' + h(c.author_name || '—') + '</b> ' + h(c.body.slice(0, 90)) + '<small>' + date(c.created_at) + ' · ' + h(c.target) + '</small></p>').join('') : '<p class="muted small">Пока нет.</p>') + '</div>' +
       '<div class="dash-card"><div class="dash-card-h"><h3>Сообщения из форм</h3><a href="#/admin/messages">Все →</a></div>' +
-        (msgs.length ? msgs.slice(0, 5).map(m => '<p class="dash-li' + (m.is_read ? '' : ' new') + '"><b>' + h(m.form) + '</b> ' + h(Object.values(m.data || {}).join(' · ').slice(0, 90)) + '<small>' + date(m.created_at) + '</small></p>').join('') : '<p class="muted small">Пока нет.</p>') + '</div></div>';
+        (forms.length ? forms.slice(0, 5).map(m => '<p class="dash-li' + (m.is_read ? '' : ' new') + '"><b>' + h(m.form) + '</b> ' + h(Object.values(m.data || {}).join(' · ').slice(0, 90)) + '<small>' + date(m.created_at) + '</small></p>').join('') : '<p class="muted small">Пока нет.</p>') + '</div></div>' +
+      '<div class="dash-cols"><div class="dash-card"><div class="dash-card-h"><h3>Подписчики · ' + subs.length + '</h3>' + (subs.length ? '<button type="button" class="mini" id="subsCsv">Скачать список (CSV)</button>' : '') + '</div>' +
+        '<p class="muted small">Люди, которые оставили почту в подвале сайта, чтобы получать новые истории.</p></div>' +
+      '<div class="dash-card"><div class="dash-card-h"><h3>Резервная копия</h3><button type="button" class="mini" id="backupBtn">Скачать всё (JSON)</button></div>' +
+        '<p class="muted small">Статьи, заказы, сообщения, комментарии, лайки и пользователи одним файлом. Делайте раз в неделю и храните на диске.</p></div></div>';
+    const dl = (name, text, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+    const bb = q('#backupBtn', main);
+    bb.onclick = async () => { bb.textContent = 'Собираю…'; const data = await BK.admin.backup(); dl('beknazaurus-backup-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(data, null, 2), 'application/json'); bb.textContent = 'Скачать всё (JSON)'; };
+    const sc = q('#subsCsv', main);
+    if (sc) sc.onclick = () => dl('subscribers.csv', '\ufeffemail,язык,дата\n' + subs.map(m => [m.data.email, m.data.lang || '', m.created_at.slice(0, 10)].join(',')).join('\n'), 'text/csv');
+  }
+
+  function statsCard(st) {
+    if (!st) return '<div class="dash-card dash-stats"><div class="dash-card-h"><h3>Посещаемость</h3></div><p class="muted small">Статистика появится после обновления базы (файл supabase/extras.sql).</p></div>';
+    const days = [], map = Object.fromEntries((st.daily || []).map(d => [d.d, d.n]));
+    for (let i = 29; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5); const k = d.toLocaleDateString('sv-SE', { timeZone: 'Asia/Bishkek' }); days.push([k, map[k] || 0]); }
+    const max = Math.max(1, ...days.map(d => d[1]));
+    const name = p => { const m = p.match(/^\/(stories|travel|about\/works)\/([\w-]+)/); if (m) { const x = (m[1] === 'stories' ? STORIES : m[1] === 'travel' ? TRAVEL : WORKS).find(i => i.slug === m[2]); if (x) return x.title; } return ({ '/': 'Главная', '/stories': 'Истории', '/travel': 'Путешествия', '/about/author': 'Об авторе', '/about/project': 'О проекте', '/about/works': 'Работы', '/about/services': 'Услуги', '/about/partnership': 'Партнёрство' })[p] || p; };
+    return '<div class="dash-card dash-stats"><div class="dash-card-h"><h3>Посещаемость · 30 дней</h3><span class="muted small">сегодня: <b>' + st.today + '</b> · за месяц: <b>' + st.total + '</b></span></div>' +
+      '<div class="spark">' + days.map(d => '<i style="height:' + Math.max(3, Math.round(d[1] / max * 100)) + '%" title="' + d[0] + ': ' + d[1] + '"></i>').join('') + '</div>' +
+      '<div class="dash-cols"><div><p class="label">Популярные страницы</p>' + ((st.top || []).map(x => '<p class="dash-li"><b>' + x.n + '</b> ' + h(name(x.path)) + '</p>').join('') || '<p class="muted small">Пока нет данных.</p>') + '</div>' +
+      '<div><p class="label">Откуда приходят</p>' + ((st.refs || []).map(x => '<p class="dash-li"><b>' + x.n + '</b> ' + h(x.ref) + '</p>').join('') || '<p class="muted small">Пока нет данных.</p>') + '</div></div></div>';
   }
 
   /* ---------- Списки ---------- */
   function listCollection(coll) {
     const db = (BK.items || []).filter(i => i.collection === coll);
     const dbSlugs = new Set(db.map(i => i.slug));
-    const rows = db.map(i => ({ slug: i.slug, title: i.data.title, st: i.status, src: 'db', at: i.updated_at, img: (i.data.cover && i.data.cover.img) || i.data.coverWide || (typeof i.data.cover === 'string' ? i.data.cover : '') }))
+    const rows = db.map(i => ({ slug: i.slug, title: i.data.title, st: i.status === 'published' && i.data.publishAt && new Date(i.data.publishAt) > new Date() ? 'scheduled' : i.status, when: i.data.publishAt, src: 'db', at: i.updated_at, img: (i.data.cover && i.data.cover.img) || i.data.coverWide || (typeof i.data.cover === 'string' ? i.data.cover : '') }))
       .concat(BK.statics[coll].filter(x => !dbSlugs.has(x.slug)).map(x => ({ slug: x.slug, title: x.title, st: x.status || 'published', src: 'file', img: (x.cover && x.cover.img) || x.coverWide || (typeof x.cover === 'string' ? x.cover : '') })));
     return '<div class="adm-head"><h1 class="display md">' + TABS.find(t => t[0] === coll)[1] + '</h1>' +
       '<a class="pill-link" href="#/admin/' + coll + '/new">+ Создать</a></div>' +
@@ -234,7 +258,7 @@
       '<div class="adm-list">' + rows.map(r => '<a class="adm-row" href="#/admin/' + coll + '/' + encodeURIComponent(r.slug) + '" data-s="' + h((r.title + ' ' + r.slug).toLowerCase()) + '">' +
         '<span class="adm-th">' + (r.img ? '<img src="' + h(thumb(r.img)) + '" alt="" loading="lazy">' : '') + '</span>' +
         '<span class="adm-row-t"><b>' + h(r.title) + '</b><small>' + h(r.slug) + (r.at ? ' · ' + date(r.at) : '') + '</small></span>' +
-        '<span class="chip-st st-' + h(r.st) + '">' + h(ST[r.st] || TRAVEL_STATUS[r.st] || r.st) + '</span>' +
+        '<span class="chip-st st-' + h(r.st) + '">' + (r.st === 'scheduled' ? '⏱ ' + new Date(r.when).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : h(ST[r.st] || TRAVEL_STATUS[r.st] || r.st)) + '</span>' +
         '<span class="src src-' + r.src + '">' + (r.src === 'db' ? 'в базе' : 'из файла') + '</span></a>').join('') + '</div>';
   }
 
@@ -258,10 +282,11 @@
     if (p.t === 'video') body = '<div class="bk-img" data-f="src"><input value="' + h(p.src) + '" placeholder="Ссылка на .mp4 или загрузите (до 50 МБ)"><label class="mini up">Загрузить<input type="file" accept="video/mp4" hidden></label></div>' + imgPick('poster', p.poster, 'Кадр-обложка (необязательно)') + '<div class="bk-row"><input class="bk-in" data-f="caption" value="' + h(p.caption) + '" placeholder="Подпись"><label class="bk-chk"><input type="checkbox" data-f="vertical"' + (p.vertical ? ' checked' : '') + '> Вертикальное</label></div>';
     if (p.t === 'youtube') body = '<div class="bk-row"><input class="bk-in" data-f="id" value="' + h(p.id) + '" placeholder="Ссылка на YouTube"><input class="bk-in" data-f="title" value="' + h(p.title) + '" placeholder="Заголовок блока, например «Смотреть фильм»"></div>';
     if (p.t === 'divider') body = '<p class="muted small" style="text-align:center">— разделитель —</p>';
-    return '<div class="bk" data-t="' + p.t + '"><div class="bk-head"><span class="bk-type">' + PT[p.t] + '</span><span class="bk-tools"><button type="button" data-a="up" title="Выше">↑</button><button type="button" data-a="down" title="Ниже">↓</button><button type="button" data-a="dup" title="Копировать">⧉</button><button type="button" data-a="del" title="Удалить">✕</button></span></div><div class="bk-body">' + body + '</div></div>';
+    return '<div class="bk" data-t="' + p.t + '"><div class="bk-head"><span class="bk-drag" title="Перетащите, чтобы поменять порядок" aria-hidden="true">⠿</span><span class="bk-type">' + PT[p.t] + '</span><span class="bk-tools"><button type="button" data-a="up" title="Выше">↑</button><button type="button" data-a="down" title="Ниже">↓</button><button type="button" data-a="dup" title="Копировать">⧉</button><button type="button" data-a="del" title="Удалить">✕</button></span></div><div class="bk-body">' + body + '</div></div>';
   }
-  function partsField(parts) {
-    return '<div class="field bld-field"><label>Содержание статьи</label><div class="bld" data-k="parts" data-t="parts">' +
+  function partsField(parts, key, label) {
+    return '<div class="field bld-field"><label>' + (label || 'Содержание статьи') + '</label><div class="bld" data-k="' + (key || 'parts') + '" data-t="parts">' +
+      (key && key !== 'parts' ? '<div class="bld-copy"><button type="button" class="mini" data-copyru="1">⧉ Скопировать блоки из русской версии</button><span class="muted small">фото и видео перенесутся, останется перевести текст</span></div>' : '') +
       '<div class="bld-tpl"' + (parts.length ? ' hidden' : '') + '><span class="muted small">Начните с шаблона:</span><button type="button" class="mini" data-tpl="article">Статья</button><button type="button" class="mini" data-tpl="photo">Фотоистория</button><button type="button" class="mini" data-tpl="video">Видео / фильм</button></div>' +
       '<div class="bld-list">' + parts.map(partHtml).join('') + '</div>' +
       '<div class="bld-add"><span class="muted small">Добавить блок:</span>' + Object.entries(PT).map(([k, v]) => '<button type="button" class="mini" data-add="' + k + '">+ ' + v + '</button>').join('') + '</div></div></div>';
@@ -284,9 +309,13 @@
   function fieldHtml(f, val) {
     const [key, label, type, req, opts] = f, id = 'f-' + key.replace(/\./g, '-');
     const L = '<label for="' + id + '">' + h(label) + (req ? ' *' : '') + '</label>';
-    if (type === 'parts') return partsField(val || []);
+    if (type === 'parts') return partsField(val || [], key, label);
     if (type === 'area') return '<div class="field">' + L + '<textarea id="' + id + '" data-k="' + key + '"' + (req ? ' required' : '') + '>' + h(val) + '</textarea></div>';
     if (type === 'lines') return '<div class="field">' + L + '<textarea id="' + id + '" data-k="' + key + '" data-t="lines">' + h((val || []).map(x => Array.isArray(x) ? x.join(' | ') : x).join('\n')) + '</textarea></div>';
+    if (type === 'datetime') {
+      const loc = val ? new Date(new Date(val).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
+      return '<div class="field">' + L + '<input id="' + id + '" type="datetime-local" data-k="' + key + '" data-t="datetime" value="' + loc + '"><small class="muted small">Статус «Опубликовано» + дата в будущем — статья появится сама в это время.</small></div>';
+    }
     if (type === 'number') return '<div class="field">' + L + '<input id="' + id + '" type="number" min="0" step="1" data-k="' + key + '" data-t="number" value="' + h(val) + '"></div>';
     if (type === 'select') return '<div class="field">' + L + '<select id="' + id + '" data-k="' + key + '">' + opts.map(o => { const [v, t] = Array.isArray(o) ? o : [o, o]; return '<option value="' + h(v) + '"' + (v === val ? ' selected' : '') + '>' + h(t) + '</option>'; }).join('') + '</select></div>';
     if (type === 'checks') return '<div class="field"><label>' + h(label) + '</label><div class="checks" data-k="' + key + '" data-t="checks">' + opts.map(o => '<label><input type="checkbox" value="' + o[0] + '"' + ((val || []).includes(o[0]) ? ' checked' : '') + '> ' + o[1] + '</label>').join('') + '</div></div>';
@@ -295,12 +324,12 @@
     return '<div class="field">' + L + '<input id="' + id + '" data-k="' + key + '" value="' + h(val) + '"' + (req ? ' required' : '') + '></div>';
   }
 
-  function editor(coll, slug) {
+  function editor(coll, slug, draft) {
     const isNew = slug === 'new';
     const it = (BK.items || []).find(i => i.collection === coll && i.slug === slug);
     const stat = BK.statics[coll].find(x => x.slug === slug);
-    const data = it ? JSON.parse(JSON.stringify(it.data)) : (stat ? JSON.parse(JSON.stringify(stat)) : { cats: ['people'], type: 'Article' });
-    const status = it ? it.status : (stat ? (['draft', 'published', 'soon', 'hidden'].includes(stat.status) ? stat.status : 'published') : 'draft');
+    const data = draft ? JSON.parse(JSON.stringify(draft.data)) : it ? JSON.parse(JSON.stringify(it.data)) : (stat ? JSON.parse(JSON.stringify(stat)) : { cats: ['people'], type: 'Article' });
+    const status = draft ? draft.status : it ? it.status : (stat ? (['draft', 'published', 'soon', 'hidden'].includes(stat.status) ? stat.status : 'published') : 'draft');
     if (coll === 'travel' && data.program) data.program = data.program.map(p => Array.isArray(p) ? p.join(' | ') : p);
     const special = coll === 'stories' && data.blocks && !data.parts;   // особая вёрстка (фильм, комикс)
     if (coll === 'stories' && !special && !data.parts) {                 // старый формат → блоки
@@ -318,13 +347,20 @@
         '<div class="dash-actions">' + (coll === 'stories' ? '<button type="button" class="pill-link ghost" id="admPreview">👁 Предпросмотр</button>' : '') + '<button class="pill-link" type="submit">Сохранить</button></div></div>' +
       (stat && !it ? '<p class="adm-hint">Эта запись сейчас берётся из content.js. После сохранения она будет храниться в базе.</p>' : '') +
       (special ? '<p class="adm-hint">У этой истории особая вёрстка (фильм, комикс). Здесь меняются название, описание, обложки, категории и статус — вёрстка сохранится.</p>' : '') +
-      '<div class="ed-cols"><div class="ed-main">' + main.map(f => fieldHtml(f, getP(data, f[0]))).join('') + '</div>' +
+      '<div class="ed-cols"><div class="ed-main">' +
+        (coll === 'stories' ? '<div class="ed-lang" role="tablist"><button type="button" class="active" data-lt="ru">RU · основной</button><button type="button" data-lt="ky">KG · перевод</button><button type="button" data-lt="en">EN · перевод</button></div>' : '') +
+        '<div class="ed-lp" data-lp="ru">' + main.map(f => fieldHtml(f, getP(data, f[0]))).join('') + '</div>' +
+        (coll === 'stories' ? ['ky', 'en'].map(l => '<div class="ed-lp" data-lp="' + l + '" hidden><p class="adm-hint">' + (l === 'ky' ? 'Кыргызская' : 'Английская') + ' версия. Пустые поля берутся из русской версии — можно перевести только название и описание.</p>' +
+          fieldHtml(['i18n.' + l + '.title', 'Название', 'text'], getP(data, 'i18n.' + l + '.title')) +
+          fieldHtml(['i18n.' + l + '.excerpt', 'Короткое описание', 'area'], getP(data, 'i18n.' + l + '.excerpt')) +
+          (special ? '' : fieldHtml(['i18n.' + l + '.parts', 'Текст статьи (' + l.toUpperCase() + ')', 'parts'], getP(data, 'i18n.' + l + '.parts'))) + '</div>').join('') : '') +
+      '</div>' +
       '<aside class="ed-side"><div class="ed-card"><div class="field"><label for="f-status">Публикация</label><select id="f-status">' + Object.entries(ST).map(([v, t]) => '<option value="' + v + '"' + (v === status ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></div>' +
         '<div class="field"><label for="f-slug">Адрес страницы (slug) *</label><input id="f-slug" value="' + h(isNew ? '' : slug) + '" pattern="[a-z0-9-]+" required ' + (isNew ? '' : 'readonly') + '></div></div>' +
         '<div class="ed-card">' + side.map(f => fieldHtml(f, getP(data, f[0]))).join('') + '</div>' +
         '<div class="ed-card ed-actions"><button class="btn" type="submit">Сохранить</button>' +
           (!isNew && coll === 'stories' ? '<a class="pill-link ghost" href="#/stories/' + h(slug) + '" target="_blank">Открыть на сайте ↗</a>' : '') +
-          (it ? '<button type="button" class="mini danger" id="admDel">Удалить из базы</button>' : '') + '<p class="note" role="status"></p></div>' +
+          (it ? '<button type="button" class="mini danger" id="admDel">Удалить из базы</button>' : '') + '<p class="note" role="status"></p><p class="ed-auto muted small"></p></div>' +
       '</aside></div></form>';
   }
 
@@ -361,9 +397,10 @@
     delete data.slug; delete data._db;
     qa('[data-k]', f).forEach(el => {
       const k = el.dataset.k, t = el.dataset.t; let v;
-      if (t === 'parts') { v = readParts(el); delete data.body; delete data.gallery; delete data.youtube; delete data.quote; }
+      if (t === 'parts') { v = readParts(el); if (k === 'parts') { delete data.body; delete data.gallery; delete data.youtube; delete data.quote; } }
       else if (t === 'lines') v = el.value.split('\n').map(s => s.trim()).filter(Boolean).map(s => coll === 'travel' && k === 'program' && s.includes('|') ? s.split('|').map(x => x.trim()) : s);
       else if (t === 'number') v = el.value === '' ? null : +el.value;
+      else if (t === 'datetime') v = el.value ? new Date(el.value).toISOString() : '';
       else if (t === 'checks') v = qa('input:checked', el).map(c => c.value);
       else if (t === 'image') v = q('input:not([type=file])', el).value.trim();
       else if (t === 'images') v = qa('img[data-v]', el).map(i => i.dataset.v);
@@ -393,9 +430,34 @@
       }
       inp.value = '';
     });
+    // вкладки языков
+    f.addEventListener('click', e => {
+      const lt = e.target.closest('[data-lt]'); if (!lt) return;
+      qa('[data-lt]', f).forEach(b => b.classList.toggle('active', b === lt));
+      qa('.ed-lp', f).forEach(d => { d.hidden = d.dataset.lp !== lt.dataset.lt; });
+    });
+    // перетаскивание блоков мышкой
+    let dragEl = null;
+    f.addEventListener('mousedown', e => { const hd = e.target.closest('.bk-drag'); if (hd) hd.closest('.bk').draggable = true; });
+    f.addEventListener('dragstart', e => { dragEl = e.target.closest && e.target.closest('.bk'); if (!dragEl) return; dragEl.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', ''); } catch (_) {} });
+    f.addEventListener('dragover', e => {
+      if (!dragEl) return; const list = e.target.closest('.bld-list'); if (!list || list !== dragEl.parentNode) return;
+      e.preventDefault();
+      const over = e.target.closest('.bk'); if (!over || over === dragEl) return;
+      const r = over.getBoundingClientRect();
+      list.insertBefore(dragEl, e.clientY > r.top + r.height / 2 ? over.nextSibling : over);
+    });
+    f.addEventListener('dragend', () => { if (dragEl) { dragEl.classList.remove('dragging'); dragEl.draggable = false; dragEl = null; } });
     // конструктор
     f.addEventListener('click', e => {
       const rm = e.target.closest('.rm'); if (rm) { rm.parentNode.remove(); return; }
+      const cp = e.target.closest('[data-copyru]');
+      if (cp) {
+        const src = q('.bld[data-k="parts"]', f), dst = cp.closest('.bld');
+        if (!src) return;
+        if (qa('.bk', dst).length && !confirm('Заменить блоки перевода блоками из русской версии?')) return;
+        q('.bld-list', dst).innerHTML = readParts(src).map(partHtml).join(''); q('.bld-tpl', dst).hidden = true; return;
+      }
       const bld = e.target.closest('.bld'); if (!bld) return;
       const list = q('.bld-list', bld);
       const add = e.target.closest('[data-add]');
@@ -429,6 +491,18 @@
       document.body.appendChild(m); document.body.classList.add('noscroll');
       q('.prev-bar button', m).onclick = () => { m.remove(); document.body.classList.remove('noscroll'); };
     };
+    // автосохранение черновика в браузере (на случай, если вкладка закроется)
+    const dKey = 'bk-draft:' + coll + ':' + (f.dataset.slug || 'new');
+    const snap = () => { try { const x = serialize(f); return JSON.stringify({ status: q('#f-status', f).value, data: x.data }); } catch (_) { return ''; } };
+    let base = snap();
+    const tick = setInterval(() => {
+      if (!document.body.contains(f)) { clearInterval(tick); return; }
+      const now = snap(); if (!now || now === base) return;
+      try { localStorage.setItem(dKey, JSON.stringify(Object.assign(JSON.parse(now), { at: Date.now() }))); } catch (_) {}
+      const n = q('.ed-auto', f); if (n) n.textContent = 'Черновик сохранён в браузере · ' + new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    }, 4000);
+    f.dataset.draftKey = dKey;
+    f.addEventListener('bk-saved', () => { base = snap(); try { localStorage.removeItem(dKey); } catch (_) {} const n = q('.ed-auto', f); if (n) n.textContent = ''; });
     const del = q('#admDel');
     if (del) del.onclick = async () => {
       if (!confirm('Удалить запись из базы? Если она есть в content.js, вернётся исходная версия.')) return;
@@ -441,7 +515,7 @@
       if (coll === 'stories' && data.youtube) data.youtube = String(data.youtube).replace(/.*(?:youtu\.be\/|v=|embed\/)([\w-]{11}).*/, '$1');
       try {
         await BK.saveItem(coll, slug, q('#f-status', f).value, data, it ? undefined : Date.now() % 2147483647);
-        note.textContent = 'Сохранено ✓';
+        note.textContent = 'Сохранено ✓'; f.dispatchEvent(new Event('bk-saved'));
         if (!f.dataset.slug) location.hash = '#/admin/' + coll + '/' + slug;
       } catch (err) { note.className = 'note err'; note.textContent = humanError(err); }
     });
@@ -453,6 +527,19 @@
       if (tab === 'dashboard') { await dashboard(main); return; }
       if (FIELDS[tab]) {
         main.innerHTML = slug ? editor(tab, decodeURIComponent(slug)) : listCollection(tab); bindEditor();
+        const f = q('#admForm');
+        if (f) {
+          let d = null; try { d = JSON.parse(localStorage.getItem(f.dataset.draftKey) || 'null'); } catch (_) {}
+          if (d && d.data) {
+            const bar = document.createElement('div'); bar.className = 'adm-hint draft-bar';
+            bar.innerHTML = 'Найден несохранённый черновик от ' + new Date(d.at).toLocaleString('ru-RU') + '. <button type="button" class="mini" data-restore>Восстановить</button> <button type="button" class="mini ghost" data-drop>Удалить черновик</button>';
+            q('.ed-cols', f).before(bar);
+            bar.onclick = e => {
+              if (e.target.closest('[data-restore]')) { main.innerHTML = editor(tab, decodeURIComponent(slug), d); bindEditor(); }
+              if (e.target.closest('[data-drop]')) { try { localStorage.removeItem(f.dataset.draftKey); } catch (_) {} bar.remove(); }
+            };
+          }
+        }
         const sIn = q('#admSearch'); if (sIn) sIn.oninput = () => qa('.adm-row', main).forEach(r => { r.hidden = !r.dataset.s.includes(sIn.value.toLowerCase().trim()); });
         return;
       }
@@ -467,7 +554,7 @@
         return;
       }
       if (tab === 'messages') {
-        const list = await BK.admin.messages();
+        const list = (await BK.admin.messages()).filter(m => m.form !== 'subscribe');
         main.innerHTML = '<div class="adm-head"><h1 class="display md">Сообщения</h1></div>' + (list.length ? list.map(m =>
           '<div class="msg' + (m.is_read ? '' : ' unread') + '"><p class="muted small">' + date(m.created_at) + ' · ' + h(m.form) + '</p>' +
           Object.entries(m.data || {}).map(([k, v]) => '<p><b>' + h(k) + ':</b> ' + h(v) + '</p>').join('') +
@@ -489,6 +576,23 @@
           if (hd) { await BK.db.from('comments').update({ hidden: hd.dataset.v === 'true' }).eq('id', hd.dataset.hide); adminTab('comments'); }
           if (d && confirm('Удалить комментарий?')) { await BK.db.from('comments').delete().eq('id', d.dataset.delc); adminTab('comments'); }
         };
+        return;
+      }
+      if (tab === 'settings') {
+        const cfg = await BK.admin.getSettings();
+        main.innerHTML = '<div class="adm-head"><h1 class="display md">Настройки</h1></div>' +
+          '<div class="dash-card set-card"><h3>Уведомления в Telegram</h3>' +
+          '<p class="muted small">Бот пришлёт сообщение, когда кто-то оформит заказ, оплатит, напишет через форму или подпишется на рассылку.</p>' +
+          '<ol class="set-steps"><li>В Telegram откройте <b>@BotFather</b> → /newbot → придумайте имя. Он пришлёт <b>токен</b> вида <code>123456:ABC-DEF…</code></li>' +
+          '<li>Напишите своему новому боту любое сообщение (например, «привет»).</li>' +
+          '<li>Откройте <b>@userinfobot</b> — он покажет ваш <b>ID</b> (число). Это и есть Chat ID.</li>' +
+          '<li>Вставьте оба значения ниже, сохраните и нажмите «Проверить».</li></ol>' +
+          '<form id="tgForm"><div class="field"><label for="tgTok">Токен бота</label><input id="tgTok" autocomplete="off" value="' + h(cfg.tg_token || '') + '" placeholder="123456789:AA…"></div>' +
+          '<div class="field"><label for="tgChat">Chat ID</label><input id="tgChat" autocomplete="off" value="' + h(cfg.tg_chat || '') + '" placeholder="123456789"></div>' +
+          '<div class="dash-actions"><button class="pill-link" type="submit">Сохранить</button><button type="button" class="pill-link ghost" id="tgTest">Проверить</button></div><p class="note" role="status"></p></form></div>';
+        const tf = q('#tgForm'), note = q('.note', tf);
+        tf.onsubmit = async e => { e.preventDefault(); try { await BK.admin.setSetting('tg_token', q('#tgTok').value.trim()); await BK.admin.setSetting('tg_chat', q('#tgChat').value.trim()); note.className = 'note'; note.textContent = 'Сохранено ✓'; } catch (err) { note.className = 'note err'; note.textContent = humanError(err); } };
+        q('#tgTest').onclick = async () => { try { await BK.admin.tgTest(); note.className = 'note'; note.textContent = 'Отправлено — проверьте Telegram.'; } catch (err) { note.className = 'note err'; note.textContent = humanError(err); } };
         return;
       }
       if (tab === 'users') {

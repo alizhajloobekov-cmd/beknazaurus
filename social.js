@@ -10,7 +10,12 @@
   };
   const T = () => ST[(typeof lang !== 'undefined' && ST[lang]) ? lang : 'ru'];
   const h = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const pageUrl = () => location.origin + location.pathname + location.hash.split('?')[0];
+  // для соцсетей — страница-превью с обложкой и названием (s/story-<slug>.html), она сразу ведёт на сайт
+  const pageUrl = () => {
+    const base = location.origin + location.pathname.replace(/[^/]*$/, ''), h = location.hash.split('?')[0];
+    const m = /^#\/(stories|travel|about\/works)\/([\w-]+)$/.exec(h);
+    return m ? base + 's/' + ({ stories: 'story', travel: 'travel', 'about/works': 'work' })[m[1]] + '-' + m[2] + '.html' : base + h;
+  };
   const ago = d => {
     const s = (Date.now() - new Date(d)) / 1000, l = (typeof lang !== 'undefined' ? lang : 'ru');
     const f = new Intl.RelativeTimeFormat(l === 'ky' ? 'ky' : l, { numeric: 'auto' });

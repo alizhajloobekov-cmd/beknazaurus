@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>BEKNAZAURUS</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+  // ссылка на новую статью, превью для которой ещё не собрано: s/story-<slug>.html → #/stories/<slug>
+  (function () {
+    var base = location.pathname.replace(/\/s\/[^/]*$/, '/').replace(/\/[^/]*$/, '/');
+    var m = /\/s\/(story|travel|work)-([\w-]+)\.html$/.exec(location.pathname);
+    var route = m ? ({ story: 'stories/', travel: 'travel/', work: 'about/works/' })[m[1]] + m[2] : '';
+    if (/\/beknazaurus\//.test(location.pathname)) base = location.pathname.slice(0, location.pathname.indexOf('/beknazaurus/') + 13);
+    location.replace(base + '#/' + route);
+  })();
+</script>
+<style>body{background:#0D0D0F;color:#F3F1EE;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0}a{color:#D6AA5B}</style>
+</head><body><p><a href="./">BEKNAZAURUS →</a></p></body></html>

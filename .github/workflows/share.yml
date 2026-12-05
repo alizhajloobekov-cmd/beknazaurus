@@ -1,0 +1,40 @@
+# Каждые 2 часа: обновляет страницы-превью для соцсетей (s/*.html)
+# и заодно обращается к базе Supabase, чтобы бесплатный проект не «засыпал».
+name: Share previews & keep-alive
+
+on:
+  push:
+    branches: [main]
+    paths: ['content.js', 'tools/build-share.js']
+  schedule:
+    - cron: '17 */2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: share
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build share pages (reads Supabase — keeps it awake)
+        run: node tools/build-share.js
+      - name: Commit if changed
+        run: |
+          git config user.name "beknazaurus-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add s
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "Update share previews"
+          git push
+          curl -s -X POST -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/${{ github.repository }}/pages/builds || true
